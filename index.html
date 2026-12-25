@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minos' Tale</title>
+<meta name="claude:search" content="Minos' Tale is a first-person, turn-based dungeon-crawler role-playing game set in the windswept second circle of a Dante-inspired hell. You guide a party of six through a stone labyrinth full of howling gales, fight damned shades and demons, cast spells, sing bard songs and gather three sigils to face the judge Minos. It looks like a retro 1980s computer RPG, with a painted 3D maze view, a scrolling message box and a party roster.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=VT323&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c0607;--blood:#3b0f12;--ink:#f1dcc4;--dim:#b49a86;--ember:#ff7a2f;--wind:#9cc0e4;--line:#6a2a22;--good:#9fe0a0;--bad:#ff6a5a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(120% 70% at 50% 0%,#2a0b0e 0%,var(--bg) 60%) fixed,var(--bg);color:var(--ink);font:20px/1.25 VT323,ui-monospace,Menlo,monospace;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:14px 16px 28px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;gap:6px 18px;border-bottom:2px solid var(--line);padding-bottom:8px;margin-bottom:12px}
+h1{font:400 clamp(34px,5vw,52px)/1.05 "IM Fell English SC",Georgia,serif;margin:0;color:var(--ember);text-shadow:0 0 18px #ff4a1a55}
+.sub{margin:0;color:var(--wind);font-size:22px;flex:1}
+header nav{display:flex;gap:8px}
+button{font:inherit;font-size:20px;color:var(--ink);background:#2a0c0e;border:1px solid var(--line);border-radius:3px;padding:6px 12px;min-height:44px;cursor:pointer}
+button:hover:not(:disabled){background:#4a1512;border-color:var(--ember)}
+button:focus-visible{outline:2px solid var(--wind);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default}
+button b{color:var(--ember);font-weight:400;margin-right:6px}
+.game{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:14px}
+.frame{position:relative;border:3px double var(--ember);background:#000;box-shadow:0 0 0 4px #1a0708,0 0 40px #ff4a1a22}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated}
+#foes{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;background:linear-gradient(transparent,#000c 40%);font-size:20px;color:#ffd2b0}
+#foes:empty{display:none}
+#loc{display:flex;flex-wrap:wrap;gap:2px 16px;font-size:19px;color:var(--dim);padding:6px 2px}
+#loc b{color:var(--ink);font-weight:400}
+#pad{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#pad button{padding:4px}
+.side{display:flex;flex-direction:column;gap:10px;min-height:0}
+#log{flex:1;min-height:260px;max-height:470px;overflow-y:auto;background:#120708;border:2px solid var(--line);padding:8px 12px;font-size:20px;scrollbar-color:var(--line) #120708}
+#log p{margin:0 0 6px}
+#log .warn{color:#ffb070}#log .bad{color:var(--bad)}#log .good{color:var(--good)}#log .lore{color:var(--wind);font-style:italic}#log .sys{color:var(--dim)}
+#prompt{color:var(--ember);min-height:1.2em}
+#cmds{display:flex;flex-wrap:wrap;gap:6px}
+.scroll{overflow-x:auto;margin-top:14px}
+table{border-collapse:collapse;width:100%;font-size:20px}
+th{color:var(--ember);font-weight:400;text-align:left;border-bottom:2px solid var(--line);padding:4px 8px}
+td{padding:3px 8px;border-bottom:1px solid #2a1214;white-space:nowrap}
+tbody tr{cursor:pointer}tbody tr:hover{background:#2a0c0e}
+tr.dead td{color:#7a6460;text-decoration:line-through}
+tr.poison td.cond{color:#b6e070}
+tr.front td:first-child{color:var(--ember)}
+footer{margin-top:10px;color:var(--dim);font-size:18px}
+#panel{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px;z-index:9}
+#panel[hidden]{display:none}
+.card{background:#150809;border:3px double var(--ember);max-width:760px;width:100%;max-height:92vh;overflow:auto;padding:18px 22px;box-shadow:0 0 60px #ff4a1a33}
+.card h2{font:400 34px/1.05 "IM Fell English SC",Georgia,serif;color:var(--ember);margin:0 0 6px}
+.card h3{font:400 24px/1.1 "IM Fell English SC",Georgia,serif;color:var(--wind);margin:14px 0 4px}
+.card p{margin:0 0 10px}
+.card .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:4px 14px}
+.stats span{color:var(--dim)}
+.it{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:4px 0;border-bottom:1px solid #2a1214}
+.it>span{flex:1;min-width:180px}
+.it button{min-height:36px;padding:2px 10px;font-size:18px}
+.party{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px 16px;color:var(--dim)}
+.party b{color:var(--ink);font-weight:400}
+input[type=text]{font:inherit;font-size:22px;background:#000;color:var(--ink);border:1px solid var(--ember);padding:8px;width:100%}
+@media(max-width:820px){.game{grid-template-columns:minmax(0,1fr)}#log{min-height:180px;max-height:240px}}
+@media(max-width:600px){table{font-size:17px}td,th{padding:3px 5px}body{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Minos' Tale</h1>
+  <p class="sub">Circle II · The Labyrinth of Winds</p>
+  <nav><button id="bHelp">Help</button><button id="bSnd">Sound: off</button></nav>
+</header>
+<main class="game">
+  <section>
+    <div class="frame"><canvas id="view" width="640" height="440" aria-label="First-person view of the labyrinth"></canvas><div id="foes"></div></div>
+    <div id="loc"></div>
+    <div id="pad">
+      <button id="pL" title="Turn left (A or Left arrow)">&#8630; Left</button>
+      <button id="pF" title="Forward (W or Up arrow)">&#8593; Fwd</button>
+      <button id="pR" title="Turn right (D or Right arrow)">Right &#8631;</button>
+      <button id="pB" title="About face (S or Down arrow)">&#8595; About</button>
+      <button id="pM" title="Map (M)">Map</button>
+      <button id="pC" title="Camp (C)">Camp</button>
+    </div>
+  </section>
+  <section class="side">
+    <div id="log" aria-live="polite"></div>
+    <div id="prompt"></div>
+    <div id="cmds"></div>
+  </section>
+</main>
+<div class="scroll"><table id="roster"><thead><tr><th class="name">Character</th><th>Race</th><th>Class</th><th>Lvl</th><th>AC</th><th>Hits</th><th>Cond</th><th>SpPt</th></tr></thead><tbody></tbody></table></div>
+<footer>Move: W/A/S/D or arrows · M map · C camp · 1–6 character sheets (outside menus) · Space hurries messages · the first three living members form the front rank.</footer>
+</div>
+<div id="panel" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+
+<script>
+{
+'use strict';
+const $=id=>document.getElementById(id);
+const rnd=n=>Math.floor(Math.random()*n);
+const roll=(n,d,b=0)=>{let s=b;for(let i=0;i<n;i++)s+=1+rnd(d);return s};
+const pick=a=>a[rnd(a.length)];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const bon=s=>clamp(Math.floor((s-10)/2),-2,5);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const SAVEKEY='minos-tale-save-v1';
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+
+/* ---------------- THE MAP ---------------- */
+const W=22,H=22,DX=[0,1,0,-1],DY=[-1,0,1,0],DIRN=['North','East','South','West'];
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const isCourt=(x,y)=>x>=9&&x<=12&&y>=9&&y<=12;
+const isLair=(x,y)=>x>=18&&x<=19&&y>=1&&y<=2;
+const inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
+const MAP=(()=>{
+  const r=mulberry(666),walls=[],doors=[];
+  for(let y=0;y<H;y++){walls.push(Array(W).fill(15));doors.push(Array(W).fill(0))}
+  const open=(x,y,d)=>{walls[y][x]&=~(1<<d);walls[y+DY[d]][x+DX[d]]&=~(1<<((d+2)%4))};
+  const ex=(x,y)=>isCourt(x,y)||isLair(x,y);
+  const vis={},st=[[0,21]];vis['0,21']=1;
+  while(st.length){
+    const[x,y]=st[st.length-1];
+    const o=[0,1,2,3].filter(d=>{const nx=x+DX[d],ny=y+DY[d];return inB(nx,ny)&&!ex(nx,ny)&&!vis[nx+','+ny]});
+    if(!o.length){st.pop();continue}
+    const d=o[Math.floor(r()*o.length)];open(x,y,d);vis[(x+DX[d])+','+(y+DY[d])]=1;st.push([x+DX[d],y+DY[d]]);
+  }
+  for(let y=9;y<=12;y++)for(let x=9;x<=12;x++){if(x<12)open(x,y,1);if(y<12)open(x,y,2)}
+  open(18,1,1);open(18,2,1);open(18,1,2);open(19,1,2);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++)for(const d of[1,2]){
+    const nx=x+DX[d],ny=y+DY[d];
+    if(!inB(nx,ny)||ex(x,y)||ex(nx,ny))continue;
+    if((walls[y][x]>>d)&1){if(r()<0.11)open(x,y,d)}
+    else if(r()<0.13){doors[y][x]|=1<<d;doors[ny][nx]|=1<<((d+2)%4)}
+  }
+  return{walls,doors};
+})();
+const GATE={x:10,y:13,d:0},SECRET={x:17,y:2,d:1};
+function edgeIs(x,y,d,e){const nx=e.x+DX[e.d],ny=e.y+DY[e.d];return(x===e.x&&y===e.y&&d===e.d)||(x===nx&&y===ny&&d===(e.d+2)%4)}
+function blocked(x,y,d){
+  if(edgeIs(x,y,d,GATE))return!S.f.gate;
+  if(edgeIs(x,y,d,SECRET))return!S.f.secret;
+  return(MAP.walls[y][x]>>d)&1;
+}
+function edgeKind(x,y,d){ // 0 open, 1 wall, 2 door, 3 sealed gate
+  if(edgeIs(x,y,d,GATE))return S.f.gate?2:3;
+  if(edgeIs(x,y,d,SECRET))return S.f.secret?2:1;
+  if((MAP.walls[y][x]>>d)&1)return 1;
+  return(MAP.doors[y][x]>>d)&1?2:0;
+}
+
+/* ---------------- SPECIAL SQUARES ---------------- */
+const SPEC={};const sp=(x,y,o)=>SPEC[x+','+y]=o;
+sp(0,21,{t:'stairs',safe:1});
+sp(0,20,{t:'msg',id:'minos'});
+sp(3,21,{t:'shop',safe:1});
+sp(2,18,{t:'msg',id:'sigils'});
+sp(9,15,{t:'msg',id:'gird'});
+sp(5,3,{t:'msg',id:'song'});
+sp(15,2,{t:'msg',id:'bull'});
+sp(20,19,{t:'msg',id:'fury'});
+sp(11,20,{t:'msg',id:'queens'});
+sp(19,11,{t:'msg',id:'paw'});
+sp(7,15,{t:'msg',id:'jero'});
+sp(10,13,{t:'gatefront'});
+sp(13,15,{t:'spring',safe:1});
+sp(2,2,{t:'lovers'});
+sp(21,21,{t:'fury'});
+sp(18,2,{t:'bull'});
+sp(10,12,{t:'judge'});
+sp(6,8,{t:'whirl',to:[15,19]});
+sp(16,6,{t:'whirl',to:[4,14]});
+sp(0,0,{t:'chest',gold:150,items:['sighsteel'],guard:[['lamia',2]]});
+sp(21,0,{t:'chest',gold:220,items:['adamant'],guard:[['wraith',1],['shade',4]]});
+sp(6,11,{t:'chest',gold:80,items:['draught','draught','bottle']});
+sp(15,8,{t:'chest',gold:120,items:['fangcaps'],guard:[['hound',3]]});
+sp(20,15,{t:'chest',gold:100,items:['shadowsilk','ichor'],guard:[['siren',2]]});
+sp(4,7,{t:'chest',gold:60,items:['galeamulet','ash']});
+sp(12,19,{t:'chest',gold:50,items:['draught','ichor']});
+sp(19,1,{t:'chest',gold:300,items:['cerberus','horn']});
+const GALES={},TRAPS={};
+{
+  const r=mulberry(4242),free=(x,y)=>!SPEC[x+','+y]&&!isCourt(x,y)&&!isLair(x,y)&&!(x<5&&y>16)&&!(x===10&&y===14);
+  for(const[set,n]of[[GALES,17],[TRAPS,7]]){let c=0;while(c<n){const x=Math.floor(r()*W),y=Math.floor(r()*H),k=x+','+y;if(free(x,y)&&!GALES[k]&&!TRAPS[k]){set[k]=1;c++}}}
+}
+const MSG={
+  minos:'There standeth Minos horribly, and snarls; examines the transgressions at the entrance; judges, and sends according as he girds him.',
+  sigils:'Three sigils wake the Gate of Judgment: one torn from the Fury who herds the gale, one given by lovers who will not part, one held by the Bull whom no honest eye can find.',
+  gird:'At the Gate you will be asked what the Judge girds himself with. Count the circles and you will know the word.',
+  song:'The lovers answer neither blade nor prayer. They answer only to song.',
+  bull:'The Bull is walled in to the east. Only eyes that hunt in shadow will find the seam in the stone.',
+  fury:'Beyond lies the eye of the storm, where the Fury gathers the winds of the damned.',
+  queens:'Semiramis passed this way, and Dido, and Cleopatra, and Helen. The wind did not stop for any of them.',
+  paw:'A pawprint is scorched into the flagstone. Snarlspark sniffs it, sneezes twice, and growls: kin.',
+  jero:'Scratched beneath in two different hands: "I am the knife." "I am the song." "SHUT UP." "No, YOU shut up."',
+};
+
+/* ---------------- ITEMS ---------------- */
+const IT={
+  draught:{n:'Healing Draught',use:'heal',price:30,d:'Restores 25 hits.'},
+  ichor:{n:'Ichor of Clarity',use:'sp',price:60,d:'Restores 15 spell points.'},
+  ash:{n:'Phoenix Ash',use:'raise',price:250,d:'Raises a fallen comrade.'},
+  bottle:{n:'Gale in a Bottle',use:'bomb',price:90,d:'Uncorked in battle: 3d8 to a group.'},
+  greataxe:{n:'Greataxe',slot:'w',dmg:[2,6,0],for:['barb'],price:120},
+  jaws:{n:'Hellhound Jaws',slot:'w',dmg:[1,10,0],for:['hound'],nat:1},
+  longsword:{n:'Elven Longsword',slot:'w',dmg:[1,8,1],for:['paladin','barb'],price:90},
+  runehammer:{n:'Rune Hammer',slot:'w',dmg:[1,6,2],for:['cleric'],price:80},
+  dagger:{n:'Obsidian Dagger',slot:'w',dmg:[1,4,1],for:['warlock','cleric','paladin','barb','jero'],price:20},
+  shortbow:{n:'Drow Shortbow',slot:'w',dmg:[1,8,0],for:['jero'],bow:1,price:90},
+  flamberge:{n:'Flamberge',slot:'w',dmg:[2,8,0],hit:1,for:['barb','paladin'],price:420},
+  sighsteel:{n:'Sigh-Steel Blade',slot:'w',dmg:[2,6,3],hit:2,for:['barb','paladin'],price:500},
+  fangcaps:{n:'Brass Fang-Caps',slot:'w',dmg:[1,12,3],hit:1,for:['hound'],price:400},
+  recurve:{n:'Black Recurve',slot:'w',dmg:[1,10,2],hit:2,for:['jero'],bow:1,price:380},
+  flail:{n:'Dis-Iron Flail',slot:'w',dmg:[2,6,1],for:['cleric'],price:320},
+  hexrod:{n:'Hexwood Rod',slot:'w',dmg:[1,6,0],spell:3,for:['warlock'],price:340,d:'Warlock spells strike harder.'},
+  furs:{n:'Bearskin Furs',slot:'a',ac:2,for:['barb'],price:40},
+  emberhide:{n:'Ember Hide',slot:'a',ac:2,for:['hound'],nat:1},
+  elvenmail:{n:'Elven Mail',slot:'a',ac:4,for:['paladin','cleric','barb'],price:200},
+  dwarfchain:{n:'Dwarven Chain',slot:'a',ac:4,for:['cleric','paladin','barb'],price:200},
+  scales:{n:'Dragon Scales',slot:'a',ac:2,for:['warlock'],nat:1},
+  leathers:{n:'Drow Leathers',slot:'a',ac:2,for:['jero','warlock','cleric','paladin','barb'],price:60},
+  galemail:{n:'Brass Gale-Mail',slot:'a',ac:5,for:['barb','paladin','cleric'],price:380},
+  barding:{n:'Spiked War-Barding',slot:'a',ac:4,for:['hound'],price:260},
+  robesighs:{n:'Robe of Sighs',slot:'a',ac:3,for:['warlock','jero','cleric'],price:220},
+  adamant:{n:'Adamant Plate',slot:'a',ac:7,for:['paladin','cleric','barb'],price:900},
+  shadowsilk:{n:'Shadowsilk',slot:'a',ac:5,for:['jero','warlock'],price:600},
+  fumoring:{n:"Fumo's Smoke Ring",slot:'t',ac:1,price:160},
+  galeamulet:{n:'Amulet of the Still Air',slot:'t',ac:2,price:400},
+  cerberus:{n:'Collar of the Three-Headed',slot:'t',ac:2,hit:2,for:['hound'],price:500},
+  horn:{n:'Horn of the Lost',slot:'t',tunes:2,for:['jero'],price:450,d:'+2 bard tunes.'},
+  locket:{n:"Francesca's Locket",slot:'t',ac:1,lk:4,price:300,d:'+4 luck.'},
+};
+const SHOP=['draught','ichor','ash','bottle','flamberge','recurve','flail','hexrod','galemail','barding','robesighs','fumoring','leathers'];
+const canUse=(c,id)=>{const i=IT[id];if(!i.slot)return true;if(i.for)return i.for.includes(c.cls);return c.cls!=='hound'};
+
+/* ---------------- CLASSES, SPELLS, SONGS ---------------- */
+const CLS={barb:{n:'Barbarian',hd:12},hound:{n:'Warrior',hd:10},paladin:{n:'Wild-Mage/Paladin',hd:9,mag:1},cleric:{n:'Cleric',hd:8,mag:1},warlock:{n:'Warlock',hd:6,mag:1},jero:{n:'Assassin/Ranger',hd:8}};
+const clsName=c=>c.cls==='jero'?(S.jero==='shadow'?'Assassin/Ranger':'Bard'):CLS[c.cls].n;
+const SP={
+  MEND:{n:'Mend Flesh',c:'cleric',l:1,cost:3,tg:'ally',camp:1},
+  WARD:{n:'Warding Litany',c:'cleric',l:1,cost:4,tg:'none'},
+  BANE:{n:'Banish Shade',c:'cleric',l:2,cost:5,tg:'group'},
+  SANC:{n:'Sanctuary',c:'cleric',l:4,cost:10,tg:'none',camp:1},
+  RAIS:{n:'Raise the Fallen',c:'cleric',l:6,cost:15,tg:'dead',camp:1},
+  LAYH:{n:'Lay on Hands',c:'paladin',l:1,cost:3,tg:'ally',camp:1},
+  SURG:{n:'Wild Surge',c:'paladin',l:1,cost:3,tg:'group'},
+  SMIT:{n:'Holy Smite',c:'paladin',l:3,cost:5,tg:'group'},
+  CHAO:{n:'Chaos Tempest',c:'paladin',l:5,cost:9,tg:'none'},
+  BLST:{n:'Eldritch Blast',c:'warlock',l:1,cost:2,tg:'group'},
+  HEX:{n:'Hex',c:'warlock',l:1,cost:2,tg:'group'},
+  PACT:{n:'Infernal Pact',c:'warlock',l:3,cost:5,tg:'group'},
+  INFR:{n:'Inferno',c:'warlock',l:5,cost:9,tg:'none'},
+};
+const SPD={MEND:'Heal one ally 2d8 + level.',WARD:'Party AC improves by 2 for the fight.',BANE:'3d6 + level to every shade in a group.',SANC:'Heal the whole party and cure poison.',RAIS:'Return a fallen ally to life.',LAYH:'Heal one ally 2d6 + 2×level and cure poison.',SURG:'Unpredictable wild magic. Usually good.',SMIT:'2d8 + level to one foe; double against shades and fiends.',CHAO:'2d8 + level to every foe.',BLST:'One or more 1d10 beams at a group.',HEX:'Every foe in a group takes +1d6 from all harm.',PACT:'Drain 2d8 + level from a foe to heal Rin.',INFR:'3d6 + level to every foe.'};
+const spellsOf=c=>c.cls==='jero'?[]:Object.keys(SP).filter(k=>SP[k].c===c.cls&&SP[k].l<=c.lvl);
+const SONGS={
+  windward:{n:'Windward Hymn',l:1,d:'The gales cannot move you; party AC improves by 1.',m:[[392,.2],[440,.2],[523,.4],[494,.2],[440,.2],[392,.5]]},
+  ember:{n:'Ember March',l:1,d:'Party blows deal extra damage.',m:[[294,.15],[294,.15],[440,.3],[392,.15],[349,.15],[440,.4]]},
+  lament:{n:"Paolo's Lament",l:3,d:'Each round, foes in the front rank may fall into weeping sleep.',m:[[330,.4],[311,.4],[294,.4],[262,.8]]},
+  lullaby:{n:'Lullaby of Limbo',l:5,d:'The party heals as it walks, and each combat round.',m:[[262,.3],[330,.3],[392,.3],[330,.3],[262,.6]]},
+};
+const songsOf=c=>Object.keys(SONGS).filter(k=>SONGS[k].l<=c.lvl);
+const maxTunes=()=>{const j=S.party.find(c=>c.cls==='jero');return 2+Math.floor(j.lvl/2)+(IT[j.t]?.tunes||0)};
+
+/* ---------------- MONSTERS ---------------- */
+const MON={
+  shade:{n:'Wind-Torn Shade',pl:'Wind-Torn Shades',hp:[2,4,3],ac:8,hit:1,dmg:[1,4,0],xp:14,gold:4,undead:1,num:[2,5],lk:{k:'shade',c:'#a9cbec'}},
+  imp:{n:'Tempest Imp',pl:'Tempest Imps',hp:[2,6,2],ac:6,hit:2,dmg:[1,4,1],xp:20,gold:6,ab:'gust',abc:.35,num:[1,4],lk:{k:'imp',c:'#c2412b'}},
+  hound:{n:'Ember Hound',pl:'Ember Hounds',hp:[2,6,4],ac:7,hit:2,dmg:[1,6,0],xp:22,gold:3,ab:'spit',abc:.25,num:[1,3],lk:{k:'hound',c:'#7a2a1a'}},
+  paramour:{n:'Mourning Paramour',pl:'Mourning Paramours',hp:[3,6,4],ac:7,hit:2,dmg:[1,6,0],xp:34,gold:10,undead:1,rider:'drain',num:[1,4],lk:{k:'shade',c:'#e2a3c2'}},
+  siren:{n:'Siren of the Gale',pl:'Sirens of the Gale',hp:[3,6,0],ac:6,hit:2,dmg:[1,4,0],xp:40,gold:14,ab:'charm',abc:.35,num:[1,3],lk:{k:'siren',c:'#5fa3a0'}},
+  lamia:{n:'Lamia',pl:'Lamiae',hp:[4,8,0],ac:5,hit:3,dmg:[1,8,2],xp:70,gold:25,rider:'poison',num:[1,2],lk:{k:'lamia',c:'#6f8a3a'}},
+  fiend:{n:'Velvet Fiend',pl:'Velvet Fiends',hp:[5,8,0],ac:4,hit:4,dmg:[2,6,0],xp:110,gold:40,rider:'drain',fiend:1,num:[1,3],lk:{k:'fiend',c:'#6a2556'}},
+  wraith:{n:'Storm Wraith',pl:'Storm Wraiths',hp:[5,8,5],ac:5,hit:4,dmg:[1,10,0],xp:140,gold:35,undead:1,ab:'storm',abc:.25,num:[1,2],lk:{k:'wraith',c:'#7fa0ff'}},
+  djinn:{n:'Cyclone Djinn',pl:'Cyclone Djinn',hp:[6,8,0],ac:3,hit:5,dmg:[2,8,0],xp:180,gold:60,ab:'gust',abc:.4,num:[1,1],lk:{k:'djinn',c:'#8ab4c8'}},
+  fury:{n:'the Gale Fury',pl:'Gale Furies',boss:1,hp:[0,0,120],ac:3,hit:5,dmg:[2,8,0],atks:2,xp:650,gold:200,ab:'storm',abc:.35,fiend:1,num:[1,1],lk:{k:'fury',c:'#3d6e8f'}},
+  bull:{n:'the Bull of the Labyrinth',pl:'Bulls',boss:1,hp:[0,0,170],ac:2,hit:6,dmg:[3,8,0],atks:1,xp:950,gold:300,ab:'gore',abc:.3,num:[1,1],lk:{k:'bull',c:'#5a3420'}},
+  minos:{n:'Minos, Judge of the Damned',pl:'Judges',boss:1,hp:[0,0,330],ac:0,hit:8,dmg:[2,10,0],atks:2,xp:3000,gold:1000,ab:'coil',abc:.4,fiend:1,num:[1,1],lk:{k:'minos',c:'#8a6a2a'}},
+};
+const TIERS=[['shade','imp','hound','shade'],['paramour','siren','lamia','hound','imp'],['fiend','wraith','djinn','lamia','siren','paramour']];
+const an=d=>d.boss?d.n:(/^[aeiou]/i.test(d.n)?'an ':'a ')+d.n;
+const grpName=g=>{const n=g.foes.filter(f=>f.hp>0).length;return g.d.boss?cap(g.d.n):`${n} ${n>1?g.d.pl:g.d.n}`};
+
+/* ---------------- STATE ---------------- */
+let S=null,CS=null,busy=false,showMap=false;
+function ch(name,race,cls,st,hp,sp,w,a){return{name,race,cls,...st,lvl:1,xp:0,hp,mhp:hp,sp,msp:sp,w,a,t:null,cond:'OK'}}
+function newState(){return{
+  x:0,y:21,dir:0,steps:0,gold:120,kills:0,pack:['draught','draught','draught','ichor'],
+  party:[
+    ch('Freydis','Human','barb',{st:18,iq:8,dx:13,cn:17,lk:11},30,0,'greataxe','furs'),
+    ch('Snarlspark','Dire Pug/Hellhound','hound',{st:16,iq:6,dx:15,cn:16,lk:14},26,0,'jaws','emberhide'),
+    ch('Tsaytte','Elf','paladin',{st:14,iq:15,dx:13,cn:13,lk:10},22,12,'longsword','elvenmail'),
+    ch('Galen','Dwarf','cleric',{st:13,iq:12,dx:9,cn:16,lk:12},20,16,'runehammer','dwarfchain'),
+    ch('Rin','Dragonborn','warlock',{st:12,iq:16,dx:11,cn:13,lk:11},16,14,'dagger','scales'),
+    ch('Jero','Drow','jero',{st:11,iq:13,dx:18,cn:12,lk:15},18,0,'shortbow','leathers'),
+  ],
+  f:{sig:{},chest:{},guard:{},secret:false,gate:false,won:false,gale:{},lovers:0},
+  seen:{'0,21':1},song:null,tunes:3,jero:'shadow',ver:1};}
+const alive=()=>S.party.filter(c=>c.cond!=='Dead');
+const inFront=c=>alive().indexOf(c)>-1&&alive().indexOf(c)<3;
+const lk=c=>c.lk+(IT[c.t]?.lk||0);
+function ac(c,cs){
+  let a=10-bon(c.dx)-(IT[c.a]?.ac||0)-(IT[c.t]?.ac||0);
+  if(S.song==='windward')a-=1;
+  if(cs){if(cs.ward)a-=2;if(cs.rage[c.name])a+=2;if(cs.def[c.name])a-=4}
+  return a;
+}
+const weapon=c=>c.cls==='jero'&&S.jero==='song'?{n:'Lute',dmg:[1,4,0]}:IT[c.w];
+const hitB=(c,cs)=>{const w=weapon(c);return Math.floor(c.lvl/2)+(w.bow?bon(c.dx):bon(c.st))+(w.hit||0)+(IT[c.t]?.hit||0)+(cs?.bless?2:0)};
+function wDmg(c,cs){
+  const w=weapon(c);let d=roll(...w.dmg)+(w.bow?0:Math.max(0,bon(c.st)));
+  if(cs?.rage[c.name])d+=roll(1,6,Math.floor(c.lvl/2));
+  if(S.song==='ember')d+=2+Math.floor(jero().lvl/3);
+  return Math.max(1,d);
+}
+const nAtk=c=>c.cls==='barb'?1+Math.floor(c.lvl/4):c.cls==='hound'?1+(c.lvl>=5?1:0):c.cls==='jero'&&S.jero==='shadow'?1+(c.lvl>=5?1:0):c.cls==='paladin'&&c.lvl>=6?2:1;
+const jero=()=>S.party.find(c=>c.cls==='jero');
+const avgLvl=()=>{const a=alive();return a.reduce((s,c)=>s+c.lvl,0)/Math.max(1,a.length)};
+const XPT=[0,0,150,400,800,1400,2200,3300,4700,6500,9000,12000,16000];
+const xpFor=l=>l<XPT.length?XPT[l]:XPT[XPT.length-1]+(l-XPT.length+1)*5000;
+
+/* ---------------- AUDIO ---------------- */
+let AC=null,sound=false,windNode=null;
+function actx(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}return AC}
+function tone(f,dur,type='square',vol=.04,when=0){
+  if(!sound)return;const a=actx();if(!a)return;
+  const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+when;
+  o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
+  o.connect(g).connect(a.destination);o.start(t);o.stop(t+dur+.05);
+}
+function melody(m,type='triangle'){let t=0;for(const[f,d]of m){tone(f,d*1.1,type,.06,t);t+=d}}
+const SFX={
+  step:()=>tone(90,.06,'triangle',.05),
+  bump:()=>tone(60,.15,'sawtooth',.05),
+  hit:()=>{tone(140,.12,'sawtooth',.05);tone(70,.18,'square',.04,.03)},
+  spell:()=>{tone(523,.12,'triangle',.05);tone(784,.2,'triangle',.05,.08);tone(1046,.3,'sine',.04,.16)},
+  alarm:()=>{tone(196,.2,'square',.05);tone(185,.3,'square',.05,.2)},
+  die:()=>{tone(220,.2,'sawtooth',.05);tone(165,.3,'sawtooth',.05,.2);tone(110,.5,'sawtooth',.05,.45)},
+  win:()=>melody([[392,.12],[523,.12],[659,.12],[784,.35]],'square'),
+  gale:()=>tone(300,.6,'sine',.03),
+};
+function sfx(k){try{SFX[k]?.()}catch(e){}}
+function startWind(){
+  const a=actx();if(!a||windNode)return;
+  const len=a.sampleRate*2,buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++)d[i]=Math.random()*2-1;
+  const src=a.createBufferSource();src.buffer=buf;src.loop=true;
+  const bp=a.createBiquadFilter();bp.type='bandpass';bp.frequency.value=420;bp.Q.value=1.4;
+  const g=a.createGain();g.gain.value=.025;
+  const lfo=a.createOscillator(),lg=a.createGain();lfo.frequency.value=.13;lg.gain.value=260;lfo.connect(lg).connect(bp.frequency);
+  src.connect(bp).connect(g).connect(a.destination);src.start();lfo.start();windNode={g};
+}
+$('bSnd').onclick=()=>{sound=!sound;$('bSnd').textContent='Sound: '+(sound?'on':'off');const a=actx();if(sound){a?.resume?.();startWind();windNode&&(windNode.g.gain.value=.025)}else if(windNode)windNode.g.gain.value=0};
+
+/* ---------------- TEXT I/O ---------------- */
+let speed=420,skip=null,chooser=null;
+const logEl=$('log');
+function line(t,cls){const p=document.createElement('p');p.textContent=t;if(cls)p.className=cls;logEl.appendChild(p);while(logEl.children.length>160)logEl.firstChild.remove();logEl.scrollTop=logEl.scrollHeight}
+async function say(t,cls){line(t,cls);roster();if(speed>0)await new Promise(r=>{const id=setTimeout(r,speed);skip=()=>{clearTimeout(id);r()}});skip=null}
+logEl.addEventListener('pointerdown',()=>skip?.());
+function choose(prompt,opts){
+  return new Promise(res=>{
+    $('prompt').textContent=prompt||'';
+    const box=$('cmds');box.innerHTML='';
+    const done=v=>{chooser=null;box.innerHTML='';$('prompt').textContent='';res(v)};
+    opts.forEach((o,i)=>{
+      const b=document.createElement('button');
+      b.innerHTML=`<b>${esc(o.k?o.k.toUpperCase():i+1)}</b>${esc(o.l)}`;
+      b.disabled=!!o.dis;b.onclick=()=>done(o.v);box.appendChild(b);
+    });
+    chooser={opts,done};
+  });
+}
+function ask(q){
+  return new Promise(res=>{
+    openPanel(`<h2>The Gate Speaks</h2><p>${esc(q)}</p><form id="askF"><input type="text" id="askI" autocomplete="off" aria-label="Your answer"><div class="row"><button type="submit">Answer</button></div></form>`,true);
+    const i=$('askI');i.focus();
+    $('askF').onsubmit=e=>{e.preventDefault();const v=i.value;closePanel();res(v)};
+  });
+}
+
+/* ---------------- RENDERING ---------------- */
+const cv=$('view'),G=cv.getContext('2d'),VW=640,VH=440,HX=VW/2,HY=VH*.52,K=.72;
+const scene=document.createElement('canvas');scene.width=VW;scene.height=VH;const SG=scene.getContext('2d');
+const pf=z=>K/(z+K),sx=(b,z)=>HX+b*VW*pf(z),top=z=>HY-VH*.5*pf(z),bot=z=>HY+VH*.48*pf(z);
+const FOG=[18,6,10];
+const shade=(rgb,z,m=1)=>{const f=1/(1+z*.42);return`rgb(${rgb.map((v,i)=>Math.round(v*m*f+FOG[i]*(1-f))).join(',')})`};
+const lerp=(a,b,t)=>({x:a.x+(b.x-a.x)*t,y:a.y+(b.y-a.y)*t});
+const bil=(q,u,v)=>lerp(lerp(q[0],q[1],u),lerp(q[3],q[2],u),v);
+function poly(c,pts,fill,stroke,lw=1){c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y));c.closePath();if(fill){c.fillStyle=fill;c.fill()}if(stroke){c.strokeStyle=stroke;c.lineWidth=lw;c.stroke()}}
+const STONE=[112,58,46];
+function face(c,q,kind,z,m){
+  poly(c,q,shade(STONE,z,m));
+  c.save();c.globalAlpha=.35/(1+z*.3);
+  for(let r=1;r<6;r++){const v=r/6,a=bil(q,0,v),b=bil(q,1,v);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle='#1a0806';c.lineWidth=Math.max(.6,2*pf(z));c.stroke();
+    for(let s=(r%2?.25:0);s<1;s+=.5){if(s<=0)continue;const p=bil(q,s,v-1/6),p2=bil(q,s,v);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p2.x,p2.y);c.stroke()}}
+  c.restore();
+  const a=bil(q,0,0),b=bil(q,1,0);c.beginPath();c.moveTo(a.x,a.y);c.lineTo(b.x,b.y);c.strokeStyle=`rgba(255,120,60,${.55/(1+z*.5)})`;c.lineWidth=Math.max(1,3*pf(z));c.stroke();
+  poly(c,q,null,'rgba(0,0,0,.55)',1);
+  if(kind===2){
+    const pts=[];for(let i=0;i<=10;i++){const t=i/10;pts.push(bil(q,.3+.4*t,.42-Math.sin(t*Math.PI)*.14))}
+    pts.push(bil(q,.7,1),bil(q,.3,1));
+    poly(c,pts,'#0a0304',`rgba(200,120,70,${.8/(1+z*.4)})`,Math.max(1,4*pf(z)));
+  }else if(kind===3){
+    const pts=[];for(let i=0;i<=10;i++){const t=i/10;pts.push(bil(q,.18+.64*t,.34-Math.sin(t*Math.PI)*.18))}
+    pts.push(bil(q,.82,1),bil(q,.18,1));
+    poly(c,pts,'#1a0402','#d79a40',Math.max(1.5,5*pf(z)));
+    c.strokeStyle='#c8782a';c.lineWidth=Math.max(1,4*pf(z));
+    for(let i=1;i<8;i++){const u=.18+.64*i/8,p=bil(q,u,.25),p2=bil(q,u,1);c.beginPath();c.moveTo(p.x,p.y);c.lineTo(p2.x,p2.y);c.stroke()}
+    for(let i=0;i<3;i++){const p=bil(q,.35+i*.15,.62);c.beginPath();c.arc(p.x,p.y,Math.max(2,10*pf(z)),0,7);c.fillStyle=S.f.sig[['wind','longing','judg'][i]]?'#ffd06a':'#3a1208';c.fill();c.stroke()}
+  }
+}
+function cellAt(d,l){const f=S.dir,r=(S.dir+1)%4,x=S.x+DX[f]*d+DX[r]*l,y=S.y+DY[f]*d+DY[r]*l;return inB(x,y)?{x,y}:null}
+function drawObj(c,d,l,x,y){
+  const k=x+','+y,s=SPEC[k],z=d+.5,p=pf(z),cx=sx(l,z),gy=bot(z);
+  if(GALES[k]&&S.f.gale[k]){c.save();c.strokeStyle='rgba(170,200,240,.35)';c.lineWidth=2;for(let i=0;i<3;i++){c.beginPath();c.ellipse(cx,gy-6*p,(60+i*40)*p,(14+i*8)*p,0,i,i+4.5);c.stroke()}c.restore()}
+  if(!s)return;
+  if(s.t==='chest'&&!S.f.chest[k]){const w=110*p,h=70*p;c.fillStyle='#4a2a14';c.fillRect(cx-w/2,gy-h,w,h);c.fillStyle='#6b3f1d';c.fillRect(cx-w/2,gy-h,w,h*.35);c.strokeStyle='#d6a04a';c.lineWidth=Math.max(1,4*p);c.strokeRect(cx-w/2,gy-h,w,h);c.fillStyle='#d6a04a';c.fillRect(cx-6*p,gy-h*.6,12*p,16*p)}
+  if(s.t==='spring'){c.fillStyle='#24486e';c.beginPath();c.ellipse(cx,gy-4*p,150*p,28*p,0,0,7);c.fill();c.strokeStyle='#9cc0e4';c.lineWidth=Math.max(1,3*p);c.stroke()}
+  if(s.t==='shop'){c.fillStyle='#2a1a10';c.fillRect(cx-140*p,gy-90*p,280*p,90*p);c.fillStyle='#ffb24a';c.beginPath();c.arc(cx,gy-150*p,16*p,0,7);c.fill();c.fillStyle='rgba(255,170,70,.15)';c.beginPath();c.arc(cx,gy-150*p,70*p,0,7);c.fill()}
+  if(s.t==='lovers'){c.save();c.globalAlpha=.55;c.shadowColor='#ffd0e0';c.shadowBlur=20;for(const[o,col]of[[-1,'#f3c6d8'],[1,'#cfe0ff']]){c.fillStyle=col;c.beginPath();c.arc(cx+o*26*p,gy-230*p,20*p,0,7);c.fill();c.beginPath();c.moveTo(cx+o*40*p,gy-210*p);c.quadraticCurveTo(cx+o*70*p,gy-90*p,cx-o*30*p,gy-40*p);c.quadraticCurveTo(cx,gy-120*p,cx+o*10*p,gy-210*p);c.fill()}c.restore()}
+}
+function drawScene(){
+  const c=SG;
+  let g=c.createLinearGradient(0,0,0,HY);g.addColorStop(0,'#050208');g.addColorStop(.7,'#1c0a18');g.addColorStop(1,'#3a1010');c.fillStyle=g;c.fillRect(0,0,VW,HY);
+  g=c.createLinearGradient(0,HY,0,VH);g.addColorStop(0,'#160806');g.addColorStop(1,'#3a1a10');c.fillStyle=g;c.fillRect(0,HY,VW,VH-HY);
+  const f=S.dir,r=(S.dir+1)%4,lf=(S.dir+3)%4;
+  for(let d=6;d>=0;d--){
+    const L=Math.min(6,Math.ceil((d+1+K)/(2*K))+1),lats=[];for(let l=-L;l<=L;l++)lats.push(l);lats.sort((a,b)=>Math.abs(b)-Math.abs(a));
+    for(const l of lats){const cl=cellAt(d,l);if(!cl)continue;
+      const q=[{x:sx(l-.5,d+1),y:bot(d+1)},{x:sx(l+.5,d+1),y:bot(d+1)},{x:sx(l+.5,d),y:bot(d)},{x:sx(l-.5,d),y:bot(d)}];
+      poly(c,q,(cl.x+cl.y)%2?shade([70,32,24],d+.5):shade([58,26,20],d+.5),'rgba(0,0,0,.35)')}
+    for(const l of lats){const cl=cellAt(d,l);if(!cl)continue;const k=edgeKind(cl.x,cl.y,f);
+      if(k)face(c,[{x:sx(l-.5,d+1),y:top(d+1)},{x:sx(l+.5,d+1),y:top(d+1)},{x:sx(l+.5,d+1),y:bot(d+1)},{x:sx(l-.5,d+1),y:bot(d+1)}],k,d+1,1)}
+    for(const l of lats){const cl=cellAt(d,l);if(cl)drawObj(c,d,l,cl.x,cl.y)}
+    for(const l of lats){const cl=cellAt(d,l);if(!cl)continue;
+      for(const[side,b,dd]of[[l<=0,l-.5,lf],[l>=0,l+.5,r]]){if(!side)continue;const k=edgeKind(cl.x,cl.y,dd);if(!k)continue;
+        const near=b<0?[{x:sx(b,d+1),y:top(d+1)},{x:sx(b,d),y:top(d)},{x:sx(b,d),y:bot(d)},{x:sx(b,d+1),y:bot(d+1)}]:[{x:sx(b,d),y:top(d)},{x:sx(b,d+1),y:top(d+1)},{x:sx(b,d+1),y:bot(d+1)},{x:sx(b,d),y:bot(d)}];
+        face(c,near,k,d+.5,.72)}}
+  }
+}
+function drawMap(c){
+  c.fillStyle='#0b0405';c.fillRect(0,0,VW,VH);
+  const cs=18,ox=(VW-W*cs)/2,oy=(VH-H*cs)/2+4;
+  c.font='14px VT323, monospace';c.textAlign='center';c.textBaseline='middle';
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+    const k=x+','+y;if(!S.seen[k])continue;
+    const px=ox+x*cs,py=oy+y*cs;c.fillStyle=isCourt(x,y)?'#3a1a10':'#24100c';c.fillRect(px,py,cs,cs);
+    for(let d=0;d<4;d++){const kd=edgeKind(x,y,d);if(!kd)continue;
+      const a=[[px,py,px+cs,py],[px+cs,py,px+cs,py+cs],[px,py+cs,px+cs,py+cs],[px,py,px,py+cs]][d];
+      c.strokeStyle=kd===1?'#e08a5a':kd===3?'#ffd06a':'#7a5a40';c.lineWidth=kd===1?2:1.5;c.setLineDash(kd===2?[3,3]:[]);c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(a[2],a[3]);c.stroke()}
+    c.setLineDash([]);
+    const s=SPEC[k];let g='';
+    if(s)g={shop:'F',spring:'T',lovers:'L',msg:'?',chest:S.f.chest[k]?'':'$',stairs:'<',whirl:'@',fury:'!',bull:'!',judge:'J',gatefront:''}[s.t]||'';
+    if(GALES[k]&&S.f.gale[k])g='~';
+    if(g){c.fillStyle=g==='~'?'#9cc0e4':'#ffd06a';c.fillText(g,px+cs/2,py+cs/2+1)}
+  }
+  const px=ox+S.x*cs+cs/2,py=oy+S.y*cs+cs/2;c.save();c.translate(px,py);c.rotate(S.dir*Math.PI/2);c.fillStyle='#ff7a2f';c.beginPath();c.moveTo(0,-7);c.lineTo(6,6);c.lineTo(-6,6);c.closePath();c.fill();c.restore();
+  c.fillStyle='#b49a86';c.textAlign='left';c.fillText('F Fumo  T Spring  L lovers  ? writing  $ coffer  @ whirlwind  ~ gale  ! lair  J judgment',10,VH-10);
+}
+/* creatures */
+function drawFoe(c,lk,x,y,s,t,alpha=1){
+  c.save();c.translate(x,y+Math.sin(t/420+x)*s*.015);c.scale(s/300,s/300);c.globalAlpha=alpha;
+  const col=lk.c,eye=(ex,ey,r=6,cl='#ffdf6a')=>{c.save();c.shadowColor=cl;c.shadowBlur=14;c.fillStyle=cl;c.beginPath();c.arc(ex,ey,r,0,7);c.fill();c.restore()};
+  const P=(pts,fill)=>{c.beginPath();pts.forEach(([a,b],i)=>i?c.lineTo(a,b):c.moveTo(a,b));c.closePath();c.fillStyle=fill;c.fill()};
+  const wing=(dir,len,cl)=>{c.fillStyle=cl;c.beginPath();c.moveTo(0,-200);c.quadraticCurveTo(dir*len*.6,-330,dir*len,-260);for(let i=0;i<4;i++){c.quadraticCurveTo(dir*(len-30-i*35),-215+i*14,dir*(len-50-i*38),-180+i*22)}c.lineTo(0,-150);c.fill()};
+  const head=(hx,hy,r,cl)=>{c.fillStyle=cl;c.beginPath();c.arc(hx,hy,r,0,7);c.fill()};
+  const sway=Math.sin(t/300)*20;
+  switch(lk.k){
+  case'shade':{c.shadowColor=col;c.shadowBlur=30;c.globalAlpha=alpha*.7;c.fillStyle=col;c.beginPath();c.moveTo(-40,-230);c.quadraticCurveTo(-70,-120,-20+sway,-40);c.quadraticCurveTo(80+sway*2,0,140+sway*3,-30);c.quadraticCurveTo(60,-60,40,-230);c.fill();head(0,-255,34,col);
+    c.lineWidth=14;c.strokeStyle=col;c.beginPath();c.moveTo(-35,-210);c.quadraticCurveTo(-90,-260,-70+sway,-320);c.moveTo(35,-210);c.quadraticCurveTo(90,-250,100+sway,-300);c.stroke();c.shadowBlur=0;c.globalAlpha=alpha;eye(-12,-258,6,'#101018');eye(12,-258,6,'#101018');c.fillStyle='#101018';c.beginPath();c.ellipse(0,-236,7,11,0,0,7);c.fill();break}
+  case'imp':{wing(-1,150,'#5a1410');wing(1,150,'#5a1410');P([[-40,-200],[40,-200],[50,-90],[-50,-90]],col);head(0,-225,38,col);P([[-30,-250],[-50,-300],[-14,-258]],'#2a0806');P([[30,-250],[50,-300],[14,-258]],'#2a0806');
+    c.fillStyle=col;c.fillRect(-48,-90,26,90);c.fillRect(22,-90,26,90);c.strokeStyle=col;c.lineWidth=8;c.beginPath();c.moveTo(40,-100);c.quadraticCurveTo(140,-60,120+sway,-160);c.stroke();P([[120+sway,-160],[105+sway,-150],[132+sway,-182]],col);eye(-14,-230);eye(14,-230);break}
+  case'hound':{c.fillStyle=col;c.beginPath();c.ellipse(0,-120,150,60,0,0,7);c.fill();for(const lx of[-110,-60,60,110])c.fillRect(lx-14,-90,28,90);head(150,-170,52,col);P([[180,-180],[250,-160],[245,-135],[180,-140]],col);P([[120,-205],[110,-260],[150,-215]],'#3a0e08');
+    c.fillStyle='#ff8a2a';c.shadowColor='#ff5a00';c.shadowBlur=24;for(let i=0;i<5;i++){c.beginPath();c.ellipse(-120+i*55,-185-Math.abs(Math.sin(t/150+i))*30,12,26,0,0,7);c.fill()}c.shadowBlur=0;eye(160,-182,7,'#ffcc00');break}
+  case'siren':{wing(-1,190,'#2f5c5a');wing(1,190,'#2f5c5a');c.fillStyle='#d8b89a';c.beginPath();c.moveTo(-34,-210);c.lineTo(34,-210);c.lineTo(46,-80);c.lineTo(-46,-80);c.fill();P([[-46,-80],[46,-80],[30,-10],[-30,-10]],col);c.strokeStyle='#c8a060';c.lineWidth=6;c.beginPath();c.moveTo(-15,-10);c.lineTo(-25,0);c.moveTo(15,-10);c.lineTo(25,0);c.stroke();head(0,-240,32,'#d8b89a');
+    c.fillStyle='#1c3a38';c.beginPath();c.moveTo(-30,-265);c.quadraticCurveTo(60,-290,130+sway*2,-220);c.quadraticCurveTo(70,-230,30,-200);c.quadraticCurveTo(10,-250,-30,-230);c.fill();eye(-11,-242,5,'#7ff0e0');eye(11,-242,5,'#7ff0e0');break}
+  case'lamia':{c.strokeStyle=col;c.lineCap='round';c.lineWidth=46;c.beginPath();c.moveTo(0,-150);c.bezierCurveTo(-30,-40,-160,-60,-150,-20);c.bezierCurveTo(-140,10,120,10,150,-20);c.quadraticCurveTo(190,-50,160+sway,-90);c.stroke();
+    c.fillStyle='#b9a07a';c.beginPath();c.moveTo(-36,-250);c.lineTo(36,-250);c.lineTo(26,-140);c.lineTo(-26,-140);c.fill();head(0,-280,32,'#b9a07a');c.fillStyle='#22300f';c.beginPath();c.arc(0,-288,36,Math.PI,0);c.lineTo(50,-210);c.lineTo(-50,-210);c.fill();eye(-11,-282,5,'#ffe040');eye(11,-282,5,'#ffe040');break}
+  case'fiend':{P([[-60,-230],[60,-230],[110,0],[-110,0]],col);P([[-60,-230],[-140,-120],[-90,-120]],'#3a0f30');P([[60,-230],[140,-120],[90,-120]],'#3a0f30');head(0,-262,40,'#9a3a6a');
+    c.strokeStyle='#e8d0a0';c.lineWidth=10;c.beginPath();c.moveTo(-28,-290);c.quadraticCurveTo(-70,-320,-40,-360);c.moveTo(28,-290);c.quadraticCurveTo(70,-320,40,-360);c.stroke();eye(-14,-266,7,'#ff3a6a');eye(14,-266,7,'#ff3a6a');break}
+  case'wraith':{c.globalAlpha=alpha*.85;P([[-50,-260],[50,-260],[120,0],[60,-30],[20,10],[-30,-30],[-90,5],[-120,0]],'#1c2238');c.fillStyle='#0a0c14';c.beginPath();c.arc(0,-260,44,Math.PI,0);c.lineTo(44,-200);c.lineTo(-44,-200);c.fill();c.globalAlpha=alpha;
+    eye(-14,-240,6,col);eye(14,-240,6,col);c.strokeStyle=col;c.lineWidth=4;c.shadowColor=col;c.shadowBlur=16;for(const s2 of[-1,1]){c.beginPath();let px=s2*60,py=-200;c.moveTo(px,py);for(let i=0;i<5;i++){px+=s2*(20+rnd(20));py+=-30+rnd(60);c.lineTo(px,py)}c.stroke()}c.shadowBlur=0;break}
+  case'djinn':{c.fillStyle=col;c.beginPath();c.moveTo(-70,-260);c.lineTo(70,-260);c.quadraticCurveTo(60,-150,10+sway,-90);c.quadraticCurveTo(-30+sway,-40,10+sway*2,0);c.lineTo(-10,0);c.quadraticCurveTo(-60,-60,-20,-110);c.quadraticCurveTo(-70,-170,-70,-260);c.fill();
+    c.strokeStyle='rgba(255,255,255,.3)';c.lineWidth=3;for(let i=0;i<6;i++){c.beginPath();c.ellipse(sway*i/6,-150+i*25,70-i*9,8,0,0,7);c.stroke()}c.fillStyle=col;c.fillRect(-110,-255,40,90);c.fillRect(70,-255,40,90);head(0,-295,42,col);c.fillStyle='#e0c040';c.fillRect(-30,-345,60,18);eye(-14,-298);eye(14,-298);break}
+  case'fury':{wing(-1,300,'#1c3242');wing(1,300,'#1c3242');P([[-50,-230],[50,-230],[70,-40],[-70,-40]],'#5a7a8a');c.fillStyle='#5a7a8a';c.fillRect(-60,-40,30,40);c.fillRect(30,-40,30,40);head(0,-260,38,'#7a9aa8');
+    c.strokeStyle='#4a6a2a';c.lineWidth=8;for(let i=0;i<7;i++){const a=-Math.PI+i*Math.PI/6;c.beginPath();c.moveTo(Math.cos(a)*30,-270+Math.sin(a)*30);c.quadraticCurveTo(Math.cos(a)*70+sway,-280+Math.sin(a)*70,Math.cos(a)*90,-300+Math.sin(a)*60);c.stroke()}eye(-13,-262,7,'#ff4a2a');eye(13,-262,7,'#ff4a2a');break}
+  case'bull':{c.fillStyle=col;c.beginPath();c.moveTo(-110,-240);c.lineTo(110,-240);c.lineTo(80,-110);c.lineTo(-80,-110);c.fill();c.fillRect(-80,-110,60,110);c.fillRect(20,-110,60,110);c.fillRect(-150,-235,44,130);c.fillRect(106,-235,44,130);
+    head(0,-270,52,'#3a2010');P([[-30,-240],[30,-240],[22,-200],[-22,-200]],'#3a2010');c.strokeStyle='#e8dcc0';c.lineWidth=16;c.lineCap='round';c.beginPath();c.moveTo(-45,-290);c.quadraticCurveTo(-120,-300,-110,-360);c.moveTo(45,-290);c.quadraticCurveTo(120,-300,110,-360);c.stroke();
+    c.fillStyle='#888';c.fillRect(140,-330,12,240);P([[146,-330],[210,-360],[220,-270],[146,-290]],'#aaa');eye(-20,-276,7,'#ff2a1a');eye(20,-276,7,'#ff2a1a');break}
+  case'minos':{c.strokeStyle='#3a5a1a';c.lineCap='round';c.lineWidth=40;c.beginPath();for(let i=0;i<4;i++){c.ellipse(0,-90-i*22,190-i*18,40,0,i*.3,Math.PI*2+i*.3)}c.stroke();c.strokeStyle='#5a7a2a';c.lineWidth=10;c.stroke();
+    P([[-90,-330],[90,-330],[150,-60],[-150,-60]],'#4a0c0c');P([[-90,-330],[90,-330],[60,-250],[-60,-250]],'#6a1a14');head(0,-370,52,'#a08060');c.fillStyle='#d0d0c8';c.beginPath();c.moveTo(-40,-350);c.lineTo(40,-350);c.lineTo(0,-260);c.fill();
+    P([[-55,-410],[-55,-450],[-30,-425],[0,-460],[30,-425],[55,-450],[55,-410]],'#e0b040');c.fillStyle='#2a1a0a';c.fillRect(-150,-240,70,90);c.fillStyle='#e8dcc0';c.fillRect(-145,-235,60,80);eye(-18,-378,8,'#ffe060');eye(18,-378,8,'#ffe060');
+    c.strokeStyle='#5a7a2a';c.lineWidth=26;c.beginPath();c.moveTo(150,-90);c.quadraticCurveTo(260,-200,200+sway,-330);c.stroke();P([[200+sway,-330],[175+sway,-345],[235+sway,-370]],'#5a7a2a');break}
+  }
+  c.restore();
+}
+/* wind-borne souls */
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const souls=Array.from({length:14},()=>({x:Math.random()*VW,y:Math.random()*HY*1.4,v:1+Math.random()*3,s:.4+Math.random(),p:Math.random()*6}));
+let dirty=true;
+function draw(){dirty=true}
+function frame(t){
+  if(S){
+    if(dirty&&!showMap){drawScene();dirty=false}
+    if(showMap&&!CS)drawMap(G);
+    else{
+      G.drawImage(scene,0,0);
+      if(CS){
+        G.fillStyle='rgba(10,2,4,.55)';G.fillRect(0,0,VW,VH);
+        const gs=CS.groups.filter(g=>g.foes.some(f=>f.hp>0));
+        if(gs[0]){const g=gs[0],n=g.foes.filter(f=>f.hp>0).length,big=g.d.boss?400:300;
+          if(n>2)drawFoe(G,g.d.lk,HX+170,VH-40,big*.75,t+500,.55);
+          if(n>1)drawFoe(G,g.d.lk,HX-170,VH-40,big*.78,t+900,.65);
+          drawFoe(G,g.d.lk,HX,VH-20,big,t)}
+      }
+      if(!reduce||!CS){
+        const gust=GALES[S.x+','+S.y]?3:1;
+        G.save();G.globalCompositeOperation='lighter';
+        for(const s of souls){
+          if(!reduce){s.x+=s.v*gust;s.p+=.03;if(s.x>VW+80){s.x=-80;s.y=Math.random()*HY*1.4}}
+          const y=s.y+Math.sin(s.p)*14;G.strokeStyle=`rgba(150,180,230,${.08+.1*s.s})`;G.lineWidth=2*s.s;
+          G.beginPath();G.moveTo(s.x-90*s.s,y+10);G.quadraticCurveTo(s.x-40*s.s,y-12,s.x,y);G.stroke();
+          G.fillStyle=`rgba(200,215,255,${.08+.12*s.s})`;G.beginPath();G.arc(s.x,y,5*s.s,0,7);G.fill();
+        }
+        G.restore();
+      }
+    }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------------- HUD ---------------- */
+function roster(){
+  if(!S)return;
+  const fr=alive().slice(0,3);
+  $('roster').tBodies[0].innerHTML=S.party.map((c,i)=>`<tr data-i="${i}" class="${c.cond==='Dead'?'dead':c.cond==='Poisoned'?'poison':''} ${fr.includes(c)?'front':''}"><td class="name">${i+1} ${esc(c.name)}</td><td>${esc(c.race)}</td><td>${esc(clsName(c))}</td><td>${c.lvl}</td><td>${ac(c,CS)}</td><td>${c.hp}/${c.mhp}</td><td class="cond">${CS?.charm[c.name]?'Charmed':c.cond}</td><td>${c.cls==='jero'?(S.jero==='song'?S.tunes+' tunes':'-'):c.msp?c.sp+'/'+c.msp:'-'}</td></tr>`).join('');
+  const sig=['wind','longing','judg'].map(k=>S.f.sig[k]?'◆':'◇').join('');
+  $('loc').innerHTML=`<span>${isCourt(S.x,S.y)?'Court of Judgment':'Labyrinth of Winds'}</span><span><b>${H-1-S.y}</b> N, <b>${S.x}</b> E</span><span>Facing <b>${DIRN[S.dir]}</b></span><span>Jero: <b>${S.jero==='shadow'?'the Knife':'the Song'}</b></span><span>Song: <b>${S.song?SONGS[S.song].n:'none'}</b></span><span>Gold <b>${S.gold}</b></span><span>Sigils <b>${sig}</b></span>`;
+  $('foes').textContent=CS?CS.groups.filter(g=>g.foes.some(f=>f.hp>0)).map((g,i)=>`${i+1}) ${grpName(g)} (${(i+1)*10}')`).join('   '):'';
+}
+function exploreCmds(){$('prompt').textContent='';$('cmds').innerHTML=''}
+$('roster').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(tr)sheet(+tr.dataset.i)});
+
+/* ---------------- PANELS ---------------- */
+let panelLock=false;
+function openPanel(html,lock){$('card').innerHTML=html;$('panel').hidden=false;panelLock=!!lock;const b=$('card').querySelector('button,input');b?.focus()}
+function closePanel(){$('panel').hidden=true;panelLock=false}
+$('panel').addEventListener('click',e=>{if(e.target.id==='panel'&&!panelLock)closePanel()});
+function sheet(i){
+  const c=S.party[i];if(!c)return;
+  const it=id=>id?`${esc(IT[id].n)}${IT[id].dmg?` (${IT[id].dmg[0]}d${IT[id].dmg[1]}${IT[id].dmg[2]?'+'+IT[id].dmg[2]:''})`:''}${IT[id].ac?` (AC ${IT[id].ac})`:''}`:'none';
+  const slot=(s,label)=>{const id=c[s];return`<div class="it"><span><span style="color:var(--dim)">${label}:</span> ${it(id)}</span>${id&&!IT[id].nat&&!busy?`<button data-un="${s}">Remove</button>`:''}</div>`};
+  const sp=spellsOf(c).map(k=>`<div class="it"><span><b style="color:var(--ember);font-weight:400">${k}</b> ${esc(SP[k].n)}, ${SP[k].cost} sp. ${esc(SPD[k])}</span></div>`).join('');
+  const abil={barb:'Rage: once a fight, enter a battle-fury (more damage, worse AC) and attack.',hound:'Hellfire Breath: once a fight, scorch the front rank of foes.',warlock:'Dragon Breath: once a fight, a gout of acid-green flame on one group.',paladin:'Wild magic: Wild Surge has eight possible outcomes.',cleric:'Banish Shade burns only the undead.',jero:S.jero==='shadow'?'The Knife: shoots any rank with the bow; Hide makes the next shot a triple-damage strike; spots hidden doors and traps.':'The Song: sings songs that last until Jero changes again; the lovers of this circle respond to song.'}[c.cls];
+  const songs=c.cls==='jero'?songsOf(c).map(k=>`<div class="it"><span><b style="color:var(--wind);font-weight:400">${esc(SONGS[k].n)}</b>. ${esc(SONGS[k].d)}</span></div>`).join(''):'';
+  const pack=S.pack.map((id,j)=>{const I=IT[id];let b='';if(!busy){if(I.slot&&canUse(c,id))b=`<button data-eq="${j}">Equip</button>`;else if(I.use&&I.use!=='bomb')b=`<button data-use="${j}">Use on ${esc(c.name)}</button>`}return`<div class="it"><span>${it(id)}${I.d?` · <span style="color:var(--dim)">${esc(I.d)}</span>`:''}</span>${b}</div>`}).join('')||'<p style="color:var(--dim)">The pack is empty.</p>';
+  openPanel(`<h2>${esc(c.name)}</h2><p>${esc(c.race)} ${esc(clsName(c))} · Level ${c.lvl} · ${c.cond}</p>
+  <div class="stats"><div><span>ST</span> ${c.st}</div><div><span>IQ</span> ${c.iq}</div><div><span>DX</span> ${c.dx}</div><div><span>CN</span> ${c.cn}</div><div><span>LK</span> ${lk(c)}</div><div><span>Hits</span> ${c.hp}/${c.mhp}</div><div><span>SpPt</span> ${c.sp}/${c.msp}</div><div><span>AC</span> ${ac(c,null)}</div><div><span>XP</span> ${c.xp}</div><div><span>Next</span> ${xpFor(c.lvl+1)}</div></div>
+  <p style="margin-top:10px">${esc(abil)}</p>
+  <h3>Equipment</h3>${slot('w','Weapon')}${slot('a','Armor')}${slot('t','Trinket')}
+  ${sp?`<h3>Spells</h3>${sp}`:''}${songs?`<h3>Songs</h3>${songs}`:''}
+  <h3>Party pack</h3>${pack}
+  <div class="row"><button id="shPrev">Previous</button><button id="shNext">Next</button><button id="shX">Close</button></div>`);
+  const card=$('card');
+  card.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const s=b.dataset.un;S.pack.push(c[s]);c[s]=null;roster();sheet(i)});
+  card.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const j=+b.dataset.eq,id=S.pack[j],s=IT[id].slot;if(c[s]&&IT[c[s]].nat){line(`${c.name} cannot remove ${IT[c[s]].n}.`,'sys');return}S.pack.splice(j,1);if(c[s])S.pack.push(c[s]);c[s]=id;roster();sheet(i)});
+  card.querySelectorAll('[data-use]').forEach(b=>b.onclick=async()=>{const j=+b.dataset.use;await useItem(S.pack[j],c,null,j,true);roster();sheet(i)});
+  $('shPrev').onclick=()=>sheet((i+5)%6);$('shNext').onclick=()=>sheet((i+1)%6);$('shX').onclick=closePanel;
+}
+function help(){
+  openPanel(`<h2>How to play</h2>
+  <p>Minos, Judge of the Damned, coiled his tail twice around your company's ledger and flung all six of you into the Second Circle, where the souls of the lustful are blown forever on a black wind. A clerical error, surely. Find the three sigils, open the Gate of Judgment at the heart of the labyrinth, and demand a retrial.</p>
+  <h3>Moving</h3><p>W or Up: forward. A/D or Left/Right: turn. S or Down: about face. M: map. C: camp (rest, cast healing, sing, reorder, save). Click a name in the roster, or press 1–6, for a character sheet: equip gear and use items there.</p>
+  <h3>Fighting</h3><p>Only the first three living members can strike with hand weapons. Foes come in ranked groups at 10', 20', 30'; only the front group can be struck in melee. Spells, arrows and breath reach any group. Bosses cannot be fled.</p>
+  <h3>Jero's two selves</h3><p>Every 40 turns Jero changes. <b>The Knife</b> (Assassin/Ranger) shoots any rank, hides for triple-damage strikes, and notices hidden doors and snares. <b>The Song</b> (Bard) sings songs that last until the change. Some things in this labyrinth need one self, some the other. Camp lets you wait for the change.</p>
+  <h3>The circle</h3><p>Gales hurl you about unless a Windward Hymn steadies you. Writing on the walls gives hints. Old Fumo trades near the stairs; the Spring of Tears restores spell points and tunes. Save often.</p>
+  <div class="row"><button id="hX">Back to the wind</button></div>`);
+  $('hX').onclick=closePanel;
+}
+$('bHelp').onclick=help;
+
+/* ---------------- EXPLORATION ---------------- */
+async function act(fn){
+  if(busy||!S||S.over)return;busy=true;
+  try{await fn()}catch(e){console.error(e);line('Something went wrong: '+e.message,'bad')}
+  busy=false;if(S&&!S.over){exploreCmds();draw();roster();snapshot()}
+}
+function turn(dd){if(busy||!S||S.over)return;S.dir=(S.dir+dd+4)%4;showMap=false;draw();roster()}
+async function forward(){
+  showMap=false;const d=S.dir;
+  if(blocked(S.x,S.y,d)){
+    if(edgeIs(S.x,S.y,d,GATE))return gate();
+    if(edgeIs(S.x,S.y,d,SECRET)&&jeroKnife()){S.f.secret=true;draw();await say('Jero runs a gloved finger along the stone, smirks, and presses. A hidden door grinds open!','good')}
+    else{sfx('bump');return}
+    return;
+  }
+  S.x+=DX[d];S.y+=DY[d];sfx('step');await afterStep(false);
+}
+const jeroKnife=()=>S.jero==='shadow'&&jero().cond!=='Dead';
+const jeroSong=()=>S.jero==='song'&&jero().cond!=='Dead';
+async function tick(n){
+  for(let i=0;i<n;i++){
+    S.steps++;
+    for(const c of S.party){if(c.cond==='Dead')continue;
+      if(c.cond==='Poisoned'){c.hp--;if(c.hp<=0){c.hp=0;c.cond='Dead';await say(`${c.name} succumbs to the poison!`,'bad')}}
+      if(S.song==='lullaby'&&c.cond!=='Dead')c.hp=Math.min(c.mhp,c.hp+1);
+      if(S.steps%8===0&&c.msp)c.sp=Math.min(c.msp,c.sp+1);
+    }
+    if(S.steps%40===0)await flipJero();
+  }
+}
+async function flipJero(){
+  const j=jero();
+  if(S.jero==='shadow'){S.jero='song';if(j.cond!=='Dead')await say("Jero's crimson eyes soften. The Assassin's scowl melts into a minstrel's grin and a lute appears from nowhere. \"Did someone ask for a song?\" (Jero is now a Bard.)",'warn')}
+  else{S.jero='shadow';if(j.cond!=='Dead')await say('Jero\'s grin curdles. The lute is slung away and the bow comes out. "Enough noise." (Jero is now an Assassin/Ranger.)','warn');if(S.song){S.song=null;await say('The song falters and dies on the wind.','sys')}}
+  roster();
+}
+async function afterStep(fromWind){
+  const k=S.x+','+S.y;S.seen[k]=1;draw();roster();
+  await tick(1);
+  if(!alive().length)return gameOver();
+  if(k==='17,2'&&!S.f.secret&&jeroKnife()){S.f.secret=true;draw();await say('Jero stops dead and squints at the east wall. "There\'s a seam. Someone walled something in." A hidden door grinds open!','good')}
+  const s=SPEC[k];
+  if(s)await special(s,k);
+  if(S.over)return;
+  if(!fromWind&&GALES[k]){
+    if(S.song==='windward'){S.f.gale[k]=1;draw();await say('The gale screams here, but the Windward Hymn holds you fast.','sys')}
+    else return gale(k);
+  }
+  if(!fromWind&&TRAPS[k])await trap();
+  if(!alive().length)return gameOver();
+  if(!s&&Math.random()<.075)await encounter();
+}
+async function gale(k){
+  S.f.gale[k]=1;sfx('gale');
+  await say('A howling gale of the damned seizes the party and flings you through the dark!','warn');
+  let n=1+rnd(3),d=rnd(4);
+  while(n-->0){const o=[0,1,2,3].filter(x=>!blocked(S.x,S.y,x));if(!o.length)break;if(blocked(S.x,S.y,d))d=pick(o);S.x+=DX[d];S.y+=DY[d];S.seen[S.x+','+S.y]=1;if(SPEC[S.x+','+S.y])break}
+  S.dir=rnd(4);draw();
+  await say(`You tumble to the flagstones, dizzy, facing ${DIRN[S.dir].toLowerCase()}.`,'sys');
+  await afterStep(true);
+}
+async function trap(){
+  if(jeroKnife()&&Math.random()<.65){await say('Jero hisses "Stop." A tripwire of braided hair glints across the floor. You step around it.','good');return}
+  await say('The floor gives way to a shallow pit lined with rose thorns!','bad');
+  for(const c of alive()){if(roll(1,20)+bon(lk(c))>=15)continue;const d=roll(1,6,1);await hurt(c,d,`${c.name} is torn for ${d} damage.`)}
+}
+async function hurt(c,d,msg){
+  c.hp-=d;
+  if(c.hp<=0){c.hp=0;c.cond='Dead';sfx('die');await say(`${msg} ${c.name} has fallen!`,'bad')}
+  else await say(msg,'warn');
+}
+async function special(s,k){
+  switch(s.t){
+  case'stairs':await say('Stairs climb toward Limbo, but an iron grate bearing the seal of Minos bars the way. There is no going back.','sys');break;
+  case'msg':await say(`Words are scrawled on the wall: "${MSG[s.id]}"`,'lore');break;
+  case'gatefront':await say(S.f.gate?'The Gate of Judgment stands open to the north.':'To the north looms the Gate of Judgment: bronze, sealed, with three empty sockets.','lore');break;
+  case'shop':await shop();break;
+  case'spring':await spring();break;
+  case'chest':if(!S.f.chest[k])await chest(s,k);break;
+  case'lovers':await lovers();break;
+  case'whirl':{sfx('gale');await say('A great whirlwind of wailing souls lifts the party off its feet and carries you far away!','warn');S.x=s.to[0];S.y=s.to[1];S.seen[S.x+','+S.y]=1;draw();await say('It drops you somewhere else in the labyrinth.','sys');break}
+  case'fury':
+    if(S.f.sig.wind){await say('Only a calm eddy remains where the Fury fell.','sys');break}
+    await say('The wind here has a voice, and it is screaming. Down out of the black sky comes the Gale Fury, her wings stitched from a thousand torn souls.','warn');
+    if(await combat([['fury',1],['imp',2]],{boss:1,intro:'She descends with'})==='win'){S.f.sig.wind=1;sfx('win');await say('From the Fury\'s tattered wing you pry loose a disc of storm-glass: the Sigil of the Gale!','good')}
+    break;
+  case'bull':
+    if(S.f.sig.judg){await say('The Bull\'s pen is quiet now.','sys');break}
+    await say('In the hidden pen, something huge snorts and paws the stone. Walled up for ages with no one to hate, the Bull of the Labyrinth is delighted to see you.','warn');
+    if(await combat([['bull',1]],{boss:1,intro:'Charging out of the dark comes'})==='win'){S.f.sig.judg=1;sfx('win');await say('Around the Bull\'s neck hangs a bronze seal shaped like a coiled tail: the Sigil of Judgment!','good')}
+    break;
+  case'judge':if(!S.f.won)await judgment();break;
+  }
+}
+async function gate(){
+  const have=['wind','longing','judg'].filter(k=>S.f.sig[k]).length;
+  if(have<3){await say(`The Gate of Judgment will not move. Three sockets are set in its bronze, and you hold ${have} of the sigils that fit them.`,'lore');return}
+  await say('You press the three sigils into their sockets. They flare gold, and a voice like a slammed ledger booms from the bronze:','lore');
+  await say('"WHAT DOES THE JUDGE GIRD HIMSELF WITH WHEN HE PRONOUNCES THE SENTENCE?"','lore');
+  const a=await ask('What does the Judge gird himself with when he pronounces the sentence?');
+  if(/tail/i.test(a)){S.f.gate=true;draw();sfx('win');await say('"...CORRECT." The gate grinds open on a court of black marble.','good');S.y-=1;await afterStep(true)}
+  else{await say('"WRONG." A gust slams you back from the gate.','bad');for(const c of alive())c.hp=Math.max(1,c.hp-roll(1,4))}
+}
+async function shop(){
+  await say('Old Fumo, a shade made of pipe smoke and bad debts, keeps a stall here of things that drift down from the living world. "Customers! Real ones!"','lore');
+  while(true){
+    const v=await choose(`Fumo's stall · you have ${S.gold} gold`,[{l:'Buy',k:'b',v:'b'},{l:'Sell',k:'s',v:'s'},{l:'Leave',k:'l',v:'l',esc:1}]);
+    if(v==='l'){await say('"Come back when you are richer, or deader."','lore');return}
+    if(v==='b'){
+      const id=await choose('Buy what?',[...SHOP.map(id=>({l:`${IT[id].n} ${IT[id].price}g`,v:id,dis:IT[id].price>S.gold})),{l:'Back',k:'x',v:null,esc:1}]);
+      if(id){S.gold-=IT[id].price;S.pack.push(id);await say(`You buy the ${IT[id].n}. It goes into the party pack.`,'good')}
+    }else{
+      if(!S.pack.length){await say('Your pack is empty. Fumo looks wounded.','sys');continue}
+      const j=await choose('Sell what? (equipped gear must be removed on the character sheet first)',[...S.pack.map((id,j)=>({l:`${IT[id].n} ${Math.floor((IT[id].price||10)/2)}g`,v:j})),{l:'Back',k:'x',v:null,esc:1}]);
+      if(j!==null&&j!==undefined){const id=S.pack.splice(j,1)[0];const g=Math.floor((IT[id].price||10)/2);S.gold+=g;await say(`Fumo pays ${g} gold for the ${IT[id].n}.`,'good')}
+    }
+    roster();
+  }
+}
+async function spring(){
+  await say('The Spring of Tears: the lovers of this circle have wept here for three thousand years. The water is warm and very salty.','lore');
+  if(await choose('Drink from the spring?',[{l:'Drink',k:'d',v:1},{l:'Leave',k:'l',v:0,esc:1}])){
+    for(const c of alive()){c.sp=c.msp;c.hp=Math.min(c.mhp,c.hp+10);if(c.cond==='Poisoned')c.cond='OK'}
+    S.tunes=maxTunes();sfx('spell');await say('Your spells return, your wounds ease, and Jero hums, tunes restored.','good');
+  }
+}
+async function chest(s,k){
+  await say('A battered iron coffer lies here, half-buried in ash.','sys');
+  if(!await choose('Open the coffer?',[{l:'Open',k:'o',v:1},{l:'Leave it',k:'l',v:0,esc:1}]))return;
+  if(s.guard&&!S.f.guard[k]){
+    const r=await combat(s.guard,{intro:'As you touch the lid, its guardians rise from the ash:'});
+    if(r!=='win')return;S.f.guard[k]=1;
+  }
+  S.f.chest[k]=1;S.gold+=s.gold;S.pack.push(...s.items);draw();
+  await say(`Inside: ${s.gold} gold, and ${s.items.map(i=>IT[i].n).join(', ')}.`,'good');
+}
+async function lovers(){
+  if(S.f.sig.longing){await say('Francesca and Paolo drift past on the wind and murmur your names kindly.','lore');return}
+  await say('Two shades ride the wind together and never part: a woman and a man, wrapped in one another. Francesca and Paolo.','lore');
+  if(!await choose('Approach the lovers?',[{l:'Listen to them',k:'l',v:1},{l:'Let them pass',k:'x',v:0,esc:1}]))return;
+  await say('"Love, that exempts no one beloved from loving, seized me with pleasure of this man so strongly that, as thou seest, it doth not even now desert me."','lore');
+  await say('"Will none of you sing for us? No one has sung for us since the book was closed."','lore');
+  if(jeroSong()){
+    if(await choose('Jero tunes the lute, eyes bright.',[{l:'Jero sings',k:'s',v:1},{l:'Decline',k:'x',v:0,esc:1}])){
+      melody(SONGS.lament.m);
+      await say('Jero sings the old song of the two who read together one afternoon. The wind itself goes still. Paolo weeps; Francesca smiles.','good');
+      S.f.sig.longing=1;S.pack.push('locket');sfx('win');
+      await say('Francesca presses a rose-gold disc into Jero\'s hand: the Sigil of Longing. "And this," she says, giving a locket, "so you are not forgotten."','good');
+    }
+  }else if(jero().cond==='Dead')await say('None among you has the voice for it. The lovers drift away, disappointed.','sys');
+  else await say('Jero\'s hand strays toward a knife. The lovers recoil and are swept away. Something in Jero wanted to sing, but the other self held the tongue.','sys');
+}
+async function judgment(){
+  await say('The Court of Judgment. On a throne of black marble sits Minos, vast and snarling, a ledger the size of a door across his knees. His tail lashes the floor.','lore');
+  await say('"YOU AGAIN. I SENT YOU TO THE SECOND CIRCLE. I REMEMBER: TWO COILS." He wraps his tail around himself, once, twice, three times. "LET US SEE IF YOU PREFER THE THIRD."','warn');
+  const r=await combat([['minos',1],['wraith',2]],{boss:1,intro:'The Judge rises, flanked by'});
+  if(r==='win')await ending();
+}
+
+/* ---------------- CAMP ---------------- */
+async function camp(){
+  while(true){
+    const opts=[{l:'Rest',k:'r',v:'rest'},{l:'Wait for Jero to change',k:'w',v:'wait'},{l:'Cast a spell',k:'c',v:'cast'},{l:'Use an item',k:'u',v:'use'}];
+    if(jeroSong())opts.push({l:`Sing (${S.tunes} tunes)`,k:'s',v:'sing',dis:S.tunes<1});
+    opts.push({l:'Reorder party',k:'o',v:'order'},{l:'Save',k:'v',v:'save'},{l:'Load',k:'l',v:'load'},{l:'Break camp',k:'x',v:'x',esc:1});
+    const v=await choose('You make camp in the lee of a wall.',opts);
+    if(v==='x')return;
+    if(v==='rest'||v==='wait'){
+      const n=v==='rest'?10:40-(S.steps%40);
+      await say(v==='rest'?'You huddle against the stones and rest a while.':'You wait, watching Jero argue quietly with themself.','sys');
+      for(let i=0;i<n;i+=10){if(Math.random()<.18){await encounter('You are set upon while resting by');return}}
+      for(const c of alive()){c.hp=Math.min(c.mhp,c.hp+Math.ceil(c.mhp*.2*n/10));c.sp=Math.min(c.msp,c.sp+Math.ceil(c.msp*.2*n/10))}
+      if(v==='rest')S.tunes=Math.min(maxTunes(),S.tunes+1);
+      await tick(n);if(!alive().length)return gameOver();
+      roster();
+    }
+    if(v==='cast'){
+      const casters=alive().filter(c=>spellsOf(c).some(k=>SP[k].camp));
+      if(!casters.length){await say('No one here knows a spell worth casting outside battle.','sys');continue}
+      const c=await choose('Who casts?',[...casters.map(c=>({l:c.name,v:c})),{l:'Back',k:'x',v:null,esc:1}]);if(!c)continue;
+      const k=await choose('Which spell?',[...spellsOf(c).filter(k=>SP[k].camp).map(k=>({l:`${k} ${SP[k].n} (${SP[k].cost})`,v:k,dis:c.sp<SP[k].cost})),{l:'Back',k:'x',v:null,esc:1}]);if(!k)continue;
+      const t=await spellTarget(c,k,null);if(t===undefined)continue;
+      c.sp-=SP[k].cost;sfx('spell');await SPF[k](c,t,null);roster();
+    }
+    if(v==='use')await useMenu(null);
+    if(v==='sing'){const k=await songMenu();if(k){S.tunes--;S.song=k;melody(SONGS[k].m);await say(`Jero strikes up the ${SONGS[k].n}.`,'good')}}
+    if(v==='order'){
+      const a=await choose('Swap which member?',[...S.party.map((c,i)=>({l:c.name,v:i})),{l:'Back',k:'x',v:null,esc:1}]);if(a===null)continue;
+      const b=await choose(`Swap ${S.party[a].name} with?`,[...S.party.map((c,i)=>({l:c.name,v:i,dis:i===a})),{l:'Back',k:'x',v:null,esc:1}]);if(b===null)continue;
+      [S.party[a],S.party[b]]=[S.party[b],S.party[a]];roster();await say(`${S.party[b].name} and ${S.party[a].name} change places.`,'sys');
+    }
+    if(v==='save'){await say(store.set(SAVEKEY,JSON.stringify(S))?'Your tale is written into the ledger. (Saved in this browser.)':'The ledger will not take ink here: this browser blocks saving.','sys')}
+    if(v==='load'){const d=store.get(SAVEKEY);if(!d){await say('No saved tale was found in this browser.','sys');continue}S=JSON.parse(d);CS=null;draw();roster();await say('You return to the saved page of your tale.','sys');return}
+  }
+}
+async function songMenu(){return choose('Which song?',[...songsOf(jero()).map(k=>({l:SONGS[k].n,v:k})),{l:'Back',k:'x',v:null,esc:1}])}
+async function useMenu(cs){
+  const ids=[...new Set(S.pack.filter(id=>IT[id].use&&(cs||IT[id].use!=='bomb')))];
+  if(!ids.length){await say('You carry nothing that can be used.','sys');return null}
+  const id=await choose('Use which item?',[...ids.map(id=>({l:`${IT[id].n} ×${S.pack.filter(x=>x===id).length}`,v:id})),{l:'Back',k:'x',v:null,esc:1}]);
+  if(!id)return null;
+  let t;
+  if(IT[id].use==='bomb')t=await pickGroup(cs);
+  else{const pool=IT[id].use==='raise'?S.party.filter(c=>c.cond==='Dead'):alive();if(!pool.length){await say('No one needs that.','sys');return null}
+    t=await choose('On whom?',[...pool.map(c=>({l:`${c.name} ${c.hp}/${c.mhp}`,v:c})),{l:'Back',k:'x',v:null,esc:1}])}
+  if(!t)return null;
+  if(cs)return{id,t};
+  await useItem(id,t,null,S.pack.indexOf(id));roster();return null;
+}
+async function useItem(id,t,cs,j,quiet){
+  if(j===undefined||j<0)j=S.pack.indexOf(id);if(j<0)return;
+  const I=IT[id];
+  if(I.use==='raise'&&t.cond!=='Dead'){line(`${t.name} is not dead.`,'sys');return}
+  if(I.use!=='raise'&&I.use!=='bomb'&&t.cond==='Dead'){line(`${t.name} is beyond a draught's help.`,'sys');return}
+  S.pack.splice(j,1);
+  const out=m=>quiet?line(m,'good'):say(m,'good');
+  if(I.use==='heal'){const h=Math.min(25,t.mhp-t.hp);t.hp+=h;await out(`${t.name} drinks a Healing Draught and regains ${h} hits.`)}
+  if(I.use==='sp'){const h=Math.min(15,t.msp-t.sp);t.sp+=h;await out(`${t.name} sips the Ichor of Clarity${t.msp?` and regains ${h} spell points`:', to no effect'}.`)}
+  if(I.use==='raise'){t.cond='OK';t.hp=Math.ceil(t.mhp/4);await out(`The Phoenix Ash flares, and ${t.name} gasps back to life!`)}
+  if(I.use==='bomb'&&cs){const g=liveG(cs,t);if(g)await blast(cs,g,()=>roll(3,8),'The bottled gale bursts free!')}
+}
+
+/* ---------------- COMBAT ---------------- */
+const liveGroups=cs=>cs.groups.filter(g=>g.foes.some(f=>f.hp>0));
+const liveG=(cs,g)=>g&&g.foes.some(f=>f.hp>0)?g:liveGroups(cs)[0];
+const liveFoe=g=>{const a=g.foes.filter(f=>f.hp>0);return a.length?pick(a):null};
+function reward(cs,d){cs.xp+=d.xp;cs.gold+=roll(1,d.gold,d.gold>>1);S.kills++}
+function hitFoe(cs,g,f,d){if(f.hex)d+=roll(1,6);f.hp-=d;if(f.hp<=0){reward(cs,g.d);return[d,1]}return[d,0]}
+async function blast(cs,g,fn,lead,only){
+  let tot=0,n=0,k=0;
+  for(const f of g.foes){if(f.hp<=0)continue;if(only&&!only(g.d))continue;const[d,x]=hitFoe(cs,g,f,fn());tot+=d;n++;k+=x}
+  sfx('hit');
+  await say(`${lead} ${n?`${n>1?n+' '+g.d.pl:cap(an(g.d))} ${n>1?'take':'takes'} ${tot} damage`:'Nothing is harmed'}${k?(g.d.boss||n===1&&k===1?', and it is destroyed':`, and ${k} ${k>1?'are':'is'} destroyed`):''}!`,k?'good':'');
+}
+async function pickGroup(cs){
+  const gs=liveGroups(cs);if(gs.length===1)return gs[0];
+  return choose('Which group?',[...gs.map((g,i)=>({l:`${grpName(g)} (${(i+1)*10}')`,v:g})),{l:'Back',k:'x',v:null,esc:1}]);
+}
+async function spellTarget(c,k,cs){
+  const tg=SP[k].tg;
+  if(tg==='none')return null;
+  if(tg==='group')return(await pickGroup(cs))||undefined;
+  const pool=tg==='dead'?S.party.filter(x=>x.cond==='Dead'):alive();
+  if(!pool.length){await say(tg==='dead'?'No one has fallen.':'No one can be helped.','sys');return undefined}
+  return(await choose('On whom?',[...pool.map(x=>({l:`${x.name} ${x.hp}/${x.mhp}`,v:x})),{l:'Back',k:'x',v:null,esc:1}]))||undefined;
+}
+function heal(t,n){if(t.cond==='Dead')return 0;const h=Math.min(n,t.mhp-t.hp);t.hp+=h;return h}
+const sb=c=>IT[c.w]?.spell||0;
+const SPF={
+  MEND:async(c,t)=>say(`${c.name} calls on the saints of the deep halls. ${t.name} is healed for ${heal(t,roll(2,8,c.lvl))}.`,'good'),
+  WARD:async(c,t,cs)=>{cs.ward=1;await say(`${c.name} chants the Warding Litany. A ring of pale light circles the party.`,'good')},
+  BANE:async(c,g,cs)=>{g=liveG(cs,g);if(!g.d.undead){await say(`${c.name} raises the holy symbol, but the ${g.d.pl} are not shades. The light passes through them harmlessly.`,'sys');return}await blast(cs,g,()=>roll(3,6,c.lvl),`${c.name} raises the holy symbol and the light sears the dead!`)},
+  SANC:async(c)=>{for(const t of alive()){heal(t,roll(2,6,c.lvl));if(t.cond==='Poisoned')t.cond='OK'}await say(`${c.name} kneels and calls down Sanctuary. Warm light mends the whole party.`,'good')},
+  RAIS:async(c,t)=>{t.cond='OK';t.hp=Math.ceil(t.mhp/3);await say(`${c.name} bellows a prayer older than the mountains, and ${t.name} rises!`,'good')},
+  LAYH:async(c,t)=>{const h=heal(t,roll(2,6,c.lvl*2));if(t.cond==='Poisoned')t.cond='OK';await say(`${c.name} lays hands on ${t.name}: ${h} hits restored.`,'good')},
+  SURG:async(c,g,cs)=>{g=liveG(cs,g);const r=roll(1,8);
+    if(r===1){for(const t of alive())heal(t,roll(1,8));await say(`${c.name}'s wild magic bursts into a storm of crimson butterflies. Everyone feels better, somehow.`,'good')}
+    else if(r===2)await blast(cs,g,()=>roll(3,6,c.lvl),`${c.name}'s wild magic erupts as a fireball!`);
+    else if(r===3){const f=liveFoe(g);if(g.d.boss){const[d]=hitFoe(cs,g,f,roll(2,10));await say(`${c.name} tries to turn ${an(g.d)} into a toad. It half works: ${d} damage of pure indignity.`,'good')}else{f.hp=0;reward(cs,g.d);await say(`${c.name}'s wild magic turns ${an(g.d)} into a toad. The wind carries it away.`,'good')}}
+    else if(r===4){const d=roll(1,8);await hurt(c,d,`${c.name}'s wild magic backfires with a bang: ${d} damage!`)}
+    else if(r===5){cs.bless=1;await say(`${c.name}'s wild magic sets the party's weapons ringing like bells. Everyone strikes truer.`,'good')}
+    else if(r===6){for(const gg of liveGroups(cs))await blast(cs,gg,()=>roll(1,10),'Gravity hiccups and slams the foes to the floor!')}
+    else if(r===7){c.sp=Math.min(c.msp,c.sp+5);await say(`${c.name}'s wild magic folds back on itself. Spell points flow back in.`,'good')}
+    else{const f=liveFoe(g),[d,k]=hitFoe(cs,g,f,roll(4,8));await say(`Lightning from nowhere strikes ${an(g.d)} for ${d} damage${k?', destroying it':''}!`,'good')}},
+  SMIT:async(c,g,cs)=>{g=liveG(cs,g);const f=liveFoe(g);let d=roll(2,8,c.lvl);if(g.d.undead||g.d.fiend)d*=2;const[dd,k]=hitFoe(cs,g,f,d);sfx('hit');await say(`${c.name}'s blade blazes white and smites ${an(g.d)} for ${dd} damage${k?', destroying it':''}!`,'good')},
+  CHAO:async(c,t,cs)=>{for(const g of liveGroups(cs))await blast(cs,g,()=>roll(2,8,c.lvl),`${c.name} unleashes a Chaos Tempest!`)},
+  BLST:async(c,g,cs)=>{g=liveG(cs,g);const n=1+Math.floor(c.lvl/4);let tot=0,k=0;for(let i=0;i<n;i++){const f=liveFoe(g);if(!f)break;const[d,x]=hitFoe(cs,g,f,roll(1,10,bon(c.iq)+sb(c)));tot+=d;k+=x}sfx('hit');await say(`${c.name} hurls ${n>1?n+' crackling beams':'a crackling beam'} of eldritch fire at the ${g.d.pl}: ${tot} damage${k?`, ${k} destroyed`:''}!`,'good')},
+  HEX:async(c,g,cs)=>{g=liveG(cs,g);g.foes.forEach(f=>f.hex=1);await say(`${c.name} whispers a name that should not be spoken. The ${g.d.pl} are hexed.`,'good')},
+  PACT:async(c,g,cs)=>{g=liveG(cs,g);const f=liveFoe(g),[d,k]=hitFoe(cs,g,f,roll(2,8,c.lvl+sb(c)));const h=heal(c,d);await say(`${c.name}'s patron drinks from ${an(g.d)}: ${d} damage${k?', killing it':''}, and ${h} hits flow to ${c.name}.`,'good')},
+  INFR:async(c,t,cs)=>{for(const g of liveGroups(cs))await blast(cs,g,()=>roll(3,6,c.lvl+sb(c)),`${c.name} opens a door to a hotter circle!`)},
+};
+async function combat(spec,o={}){
+  const cs={groups:spec.map(([id,n])=>{const d=MON[id];return{d,foes:Array.from({length:n},()=>{const hp=roll(...d.hp);return{hp,mhp:hp,sleep:0,hex:0}})}}),rage:{},def:{},hide:{},charm:{},used:{},ward:0,bless:0,xp:0,gold:0,boss:!!o.boss};
+  CS=cs;showMap=false;draw();roster();sfx('alarm');
+  await say(`${o.intro||'Out of the howling dark come'} ${liveGroups(cs).map(grpName).join(', ')}!`,'warn');
+  let first=true;
+  while(true){
+    if(!liveGroups(cs).length){await victory(cs);CS=null;draw();roster();return'win'}
+    if(!alive().length){CS=null;await gameOver();return'dead'}
+    const v=await choose(first?'Will your stalwart band fight or flee?':'Fight on, or flee?',[{l:'Fight',k:'f',v:'f'},{l:'Run',k:'r',v:'r',dis:cs.boss}]);
+    first=false;let acts=[];
+    if(v==='r'){
+      if(Math.random()<.5+bon(Math.max(...alive().map(lk)))*.06){await say('You flee into the wind, and the wind takes you somewhere else.','sys');CS=null;draw();roster();return'fled'}
+      await say('The damned cut off your escape!','warn');
+    }else acts=await gather(cs);
+    await round(cs,acts);
+  }
+}
+async function gather(cs){
+  const acts=[];
+  for(const c of S.party){
+    if(c.cond==='Dead')continue;
+    if(cs.charm[c.name]){acts.push({c,t:'charmed'});continue}
+    let a=null;
+    while(!a){
+      const knife=c.cls==='jero'&&S.jero==='shadow',song=c.cls==='jero'&&S.jero==='song',o=[];
+      if(knife)o.push({l:'Shoot',k:'a',v:'shoot'});else if(inFront(c))o.push({l:'Attack',k:'a',v:'attack'});
+      o.push({l:'Defend',k:'d',v:'defend'});
+      if(spellsOf(c).length)o.push({l:'Cast',k:'c',v:'cast',dis:!spellsOf(c).some(k=>c.sp>=SP[k].cost)});
+      if(c.cls==='barb')o.push({l:'Rage',k:'g',v:'rage',dis:!!cs.used[c.name]});
+      if(c.cls==='hound')o.push({l:'Hellfire Breath',k:'h',v:'hell',dis:!!cs.used[c.name]});
+      if(c.cls==='warlock')o.push({l:'Dragon Breath',k:'b',v:'breath',dis:!!cs.used[c.name]});
+      if(knife)o.push({l:'Hide',k:'h',v:'hide',dis:!!cs.hide[c.name]});
+      if(song)o.push({l:'Sing',k:'s',v:'sing',dis:S.tunes<1});
+      if(S.pack.some(id=>IT[id].use))o.push({l:'Use item',k:'u',v:'use'});
+      const v=await choose(`${c.name} (${c.hp}/${c.mhp}${c.msp?`, ${c.sp} sp`:''}): what will you do?`,o);
+      if(['attack','defend','rage','hide','hell'].includes(v))a={c,t:v};
+      else if(v==='shoot'||v==='breath'){const g=await pickGroup(cs);if(g)a={c,t:v,g}}
+      else if(v==='cast'){
+        const k=await choose(`${c.name} casts:`,[...spellsOf(c).map(k=>({l:`${k} ${SP[k].n} (${SP[k].cost})`,v:k,dis:c.sp<SP[k].cost})),{l:'Back',k:'x',v:null,esc:1}]);
+        if(k){const t=await spellTarget(c,k,cs);if(t!==undefined)a={c,t:'cast',k,g:t}}
+      }
+      else if(v==='sing'){const k=await songMenu();if(k)a={c,t:'sing',k}}
+      else if(v==='use'){const u=await useMenu(cs);if(u)a={c,t:'use',u}}
+    }
+    acts.push(a);
+  }
+  return acts;
+}
+async function round(cs,acts){
+  cs.def={};acts.forEach(a=>{if(a.t==='defend')cs.def[a.c.name]=1});
+  roster();
+  const order=acts.map(a=>({i:a.c.dx+roll(1,10),a}));
+  liveGroups(cs).forEach(g=>g.foes.forEach(f=>{if(f.hp>0)order.push({i:roll(1,10,g.d.hit+2),g,f})}));
+  order.sort((x,y)=>y.i-x.i);
+  if(S.song==='lament'&&jeroSong()){const g=liveGroups(cs)[0];if(g&&!g.d.boss){let n=0;g.foes.forEach(f=>{if(f.hp>0&&Math.random()<.3){f.sleep=1;n++}});if(n)await say(`Paolo's Lament drifts over the field: ${n} ${n>1?g.d.pl:g.d.n} weep${n>1?'':'s'} and forget${n>1?'':'s'} to fight.`,'good')}}
+  if(S.song==='lullaby')alive().forEach(c=>heal(c,2));
+  for(const o of order){
+    if(!alive().length||!liveGroups(cs).length)break;
+    if(o.a){if(o.a.c.cond!=='Dead')await doAct(cs,o.a)}
+    else if(o.f.hp>0)await foeAct(cs,o.g,o.f);
+    roster();
+  }
+}
+async function doAct(cs,a){
+  const c=a.c;
+  if(cs.charm[c.name]){delete cs.charm[c.name];await say(`${c.name} gazes after the Siren, lovesick, and does nothing.`,'sys');return}
+  switch(a.t){
+  case'attack':if(!inFront(c)){await say(`${c.name} cannot reach the foe from the rear rank.`,'sys');return}await melee(cs,c,liveGroups(cs)[0]);break;
+  case'shoot':await melee(cs,c,liveG(cs,a.g),true);break;
+  case'defend':break;
+  case'rage':cs.used[c.name]=cs.rage[c.name]=1;await say(`${c.name} throws back their head and howls. Battle-fury takes hold!`,'warn');if(inFront(c))await melee(cs,c,liveGroups(cs)[0]);break;
+  case'hell':{cs.used[c.name]=1;const g=liveGroups(cs)[0];await blast(cs,g,()=>roll(2,6,c.lvl+1),`${c.name} snorts, wheezes, sneezes once, and vomits a gout of hellfire!`);break}
+  case'breath':{cs.used[c.name]=1;const g=liveG(cs,a.g);await blast(cs,g,()=>roll(2,6,c.lvl+1),`${c.name} rears back and breathes acid-green flame!`);break}
+  case'hide':cs.hide[c.name]=1;await say(`${c.name} melts into the shadows between gusts.`,'sys');break;
+  case'cast':{const s=SP[a.k];if(c.sp<s.cost){await say(`${c.name} lacks the strength to cast.`,'sys');return}c.sp-=s.cost;sfx('spell');
+    if(s.tg==='ally'&&a.g.cond==='Dead'){await say(`${c.name}'s spell finds only a corpse.`,'sys');return}
+    await SPF[a.k](c,a.g,cs);break}
+  case'sing':S.tunes--;S.song=a.k;melody(SONGS[a.k].m);await say(`Jero strikes up the ${SONGS[a.k].n}!`,'good');break;
+  case'use':if(S.pack.includes(a.u.id))await useItem(a.u.id,a.u.t,cs);break;
+  }
+}
+async function melee(cs,c,g,ranged){
+  if(!g)return;
+  const n=nAtk(c),hid=cs.hide[c.name];let hits=0,dmg=0,kills=0,f=liveFoe(g);
+  for(let i=0;i<n;i++){
+    if(!f||f.hp<=0)f=liveFoe(g);if(!f)break;
+    const nat=roll(1,20);
+    if(hid||f.sleep>0||(nat!==1&&(nat===20||nat+hitB(c,cs)+g.d.ac>=16))){
+      let d=wDmg(c,cs);if(hid)d*=3;else if(nat===20)d*=2;
+      const[dd,k]=hitFoe(cs,g,f,d);hits++;dmg+=dd;kills+=k;
+    }
+  }
+  delete cs.hide[c.name];
+  const verb=ranged?(hid?'strikes from the shadows at':'looses arrows at'):{barb:'cleaves at',hound:'lunges, snarling, at',paladin:'slashes at',cleric:'swings at',warlock:'stabs at',jero:'swings a lute at'}[c.cls];
+  if(hits)sfx('hit');
+  await say(`${c.name} ${verb} ${an(g.d)}${hits?` and hits${n>1?` ${hits} time${hits>1?'s':''}`:''} for ${dmg} damage${kills?(kills>1?`, slaying ${kills}`:', killing it'):''}!`:', but misses.'}`,kills?'good':'');
+}
+async function foeAct(cs,g,f){
+  const d=g.d,gi=liveGroups(cs).indexOf(g);
+  if(f.sleep>0){f.sleep--;return}
+  if(d.ab&&Math.random()<d.abc&&!(d.ab==='gore'&&gi>0)){
+    const t=pick(alive()),nm=cap(an(d));
+    if(d.ab==='gust'){const x=roll(1,6,d.hit);return hurt(t,cs.def[t.name]?x>>1:x,`${nm} hurls a shrieking gust at ${t.name} for ${cs.def[t.name]?x>>1:x} damage!`)}
+    if(d.ab==='spit'){const x=roll(1,6,2);return hurt(t,x,`${nm} spits burning cinders at ${t.name} for ${x} damage!`)}
+    if(d.ab==='charm'){if(roll(1,20)+bon(lk(t))>=14)return say(`${nm} sings to ${t.name}, who plugs both ears and hums loudly.`,'sys');cs.charm[t.name]=1;return say(`${nm} sings to ${t.name}, who goes moon-eyed and drops their guard!`,'warn')}
+    if(d.ab==='storm'){await say(`${nm} calls down a storm of black wind and lightning!`,'warn');for(const p of alive()){let x=roll(2,6,d.boss?6:0);if(cs.def[p.name])x>>=1;await hurt(p,x,`${p.name} takes ${x} damage.`)}return}
+    if(d.ab==='gore'){const ft=alive().slice(0,3),tt=pick(ft),x=roll(3,8,6);return hurt(tt,cs.def[tt.name]?x>>1:x,`${nm} lowers its horns and gores ${tt.name} for ${cs.def[tt.name]?x>>1:x} damage!`)}
+    if(d.ab==='coil'){const n=roll(1,4,1),x=n*7;sfx('alarm');return hurt(t,cs.def[t.name]?x>>1:x,`Minos wraps his tail ${n} times around ${t.name}: "CIRCLE ${['ONE','TWO','THREE','FOUR','FIVE'][n-1]}!" ${cs.def[t.name]?x>>1:x} damage!`)}
+  }
+  if(gi>0)return;
+  for(let i=0;i<(d.atks||1);i++){
+    const front=alive().slice(0,3);if(!front.length)return;
+    const t=pick(front),nat=roll(1,20);
+    if(nat!==20&&(nat===1||nat+d.hit+ac(t,cs)<16)){await say(`${cap(an(d))} attacks ${t.name}, but misses.`,'sys');continue}
+    let x=roll(...d.dmg);if(nat===20)x*=2;
+    await hurt(t,x,`${cap(an(d))} ${d.undead?'claws at':'strikes'} ${t.name} for ${x} damage!`);
+    if(t.cond!=='Dead'){
+      if(d.rider==='drain'&&t.sp>0){const s=Math.min(t.sp,roll(1,4));t.sp-=s;await say(`The touch leaves ${t.name} aching with longing: ${s} spell points drained.`,'warn')}
+      if(d.rider==='poison'&&Math.random()<.3&&t.cond==='OK'){t.cond='Poisoned';await say(`${t.name} is poisoned!`,'bad')}
+    }
+  }
+}
+async function victory(cs){
+  sfx('win');
+  const a=alive();
+  await say(`The foes are vanquished! Each survivor earns ${cs.xp} experience, and you find ${cs.gold} gold.`,'good');
+  S.gold+=cs.gold;a.forEach(c=>c.xp+=cs.xp);
+  if(Math.random()<.3){const id=pick(['draught','draught','ichor','bottle']);S.pack.push(id);await say(`Among the remains you find ${an(IT[id])}.`,'good')}
+  for(const c of a)while(c.xp>=xpFor(c.lvl+1)){
+    c.lvl++;const g=Math.max(2,roll(1,CLS[c.cls].hd)+bon(c.cn));c.mhp+=g;c.hp+=g;
+    if(CLS[c.cls].mag){const s=Math.max(2,3+bon(c.iq)+rnd(3));c.msp+=s;c.sp+=s}
+    const ns=spellsOf(c).filter(k=>SP[k].l===c.lvl).map(k=>SP[k].n),nsong=c.cls==='jero'?Object.keys(SONGS).filter(k=>SONGS[k].l===c.lvl).map(k=>SONGS[k].n):[];
+    await say(`${c.name} reaches level ${c.lvl}! (+${g} hits${ns.length?`; learns ${ns.join(', ')}`:''}${nsong.length?`; learns ${nsong.join(', ')}`:''})`,'good');
+  }
+}
+async function encounter(intro){
+  const lv=avgLvl();let t=lv<2.5?0:lv<4.5?1:2;
+  const dist=Math.abs(S.x)+Math.abs(21-S.y);if(dist>22&&t<2&&Math.random()<.35)t++;
+  if(t>0&&Math.random()<.3)t--;
+  const ng=1+(Math.random()<.45?1:0)+(t>0&&Math.random()<.3?1:0),spec=[];
+  for(let i=0;i<ng;i++){const id=pick(TIERS[t]);const d=MON[id];spec.push([id,roll(1,d.num[1]-d.num[0]+1,d.num[0]-1)])}
+  await combat(spec,{intro});
+}
+
+/* ---------------- ENDINGS ---------------- */
+async function gameOver(){
+  if(S.over)return;S.over=true;CS=null;sfx('die');
+  line('Your party lies still on the windy stones.','bad');snapshot();
+  openPanel(`<h2>The Sentence Stands</h2><p>The wind gathers up what is left of your company and adds six more voices to its howl. Somewhere above, Minos makes a note in his ledger and does not look up.</p><p style="color:var(--dim)">Steps taken: ${S.steps}. Foes laid low: ${S.kills}.</p><div class="row"><button id="goL">Load saved tale</button><button id="goN">Begin anew</button></div>`,true);
+  $('goL').disabled=!store.get(SAVEKEY);
+  $('goL').onclick=()=>{try{S=JSON.parse(store.get(SAVEKEY));closePanel();enter('You return to the saved page of your tale.')}catch(e){}};
+  $('goN').onclick=()=>{closePanel();S=newState();enter()};
+}
+async function ending(){
+  S.f.won=true;sfx('win');
+  await say('Minos crashes to his knees. The ledger falls open at your page. He peers at it for a long time.','lore');
+  await say('"...OH." A long pause. "THIS SAYS FREYDA. THE BARBARIAN FREYDA. NOT FREYDIS." He licks a thumb, turns several pages, and his tail slowly unwinds.','lore');
+  openPanel(`<h2>A Clerical Error</h2><p>With great dignity, the Judge of the Damned coils his tail around himself exactly <b>once</b>. The floor of the Court opens onto a long stair climbing back toward Limbo, and beyond it, faintly, the smell of rain.</p><p>Freydis shoulders the greataxe. Galen mutters about paperwork. Snarlspark sneezes on the ledger. Tsaytte's wild magic makes it rain roses, briefly. Rin bows to the Judge, just in case. And Jero, both of them, sings and sulks all the way up the stairs.</p><p style="color:var(--dim)">Steps taken: ${S.steps}. Foes laid low: ${S.kills}. Gold: ${S.gold}.</p><div class="row"><button id="enC">Keep wandering</button><button id="enN">Begin anew</button></div>`,true);
+  $('enC').onclick=closePanel;$('enN').onclick=()=>{closePanel();S=newState();enter()};
+}
+
+/* ---------------- BOOT ---------------- */
+function snapshot(){}
+const hot=window.claude?.hot;
+hot?.snapshot?.(()=>S&&!S.over?{S}:{});
+function enter(msg){
+  logEl.innerHTML='';CS=null;busy=false;showMap=false;
+  line('You stand in the Labyrinth of Winds, the second circle of the Inferno. Behind you, the stairs to Limbo are sealed. Ahead, the wind is full of voices.','lore');
+  if(msg)line(msg,'sys');
+  else line('Press W or Up to walk. Press H or the Help button for how to play.','sys');
+  exploreCmds();draw();roster();
+}
+function title(){
+  const has=!!store.get(SAVEKEY);
+  openPanel(`<h2>Minos' Tale</h2>
+  <p>Minos, Judge of the Damned, coiled his tail twice around your names and flung all six of you into the Second Circle, where lovers are blown forever on a black wind. Find three sigils, open the Gate of Judgment, and demand a retrial.</p>
+  <h3>Your company</h3>
+  <div class="party">${S.party.map(c=>`<div><b>${esc(c.name)}</b><br>${esc(c.race)} · ${esc(c.cls==='jero'?'Assassin/Ranger, half the time Bard':CLS[c.cls].n)}</div>`).join('')}</div>
+  <div class="row"><button id="tN">Descend</button>${has?'<button id="tL">Continue saved tale</button>':''}<button id="tH">How to play</button></div>`,true);
+  $('tN').onclick=()=>{closePanel();S=newState();enter()};
+  if(has)$('tL').onclick=()=>{try{S=JSON.parse(store.get(SAVEKEY));closePanel();enter('You return to the saved page of your tale.')}catch(e){line('That save is unreadable.','bad')}};
+  $('tH').onclick=help;
+}
+addEventListener('keydown',e=>{
+  if(!$('panel').hidden){if(e.key==='Escape'&&!panelLock)closePanel();return}
+  if(e.target.tagName==='INPUT')return;
+  if((e.key===' '||e.key==='Enter')&&skip){e.preventDefault();skip();return}
+  if(chooser){
+    const k=e.key.toLowerCase();let o;
+    if(/^[1-9]$/.test(k))o=chooser.opts[+k-1];else if(k==='escape')o=chooser.opts.find(x=>x.esc);else o=chooser.opts.find(x=>x.k===k);
+    if(o&&!o.dis){e.preventDefault();chooser.done(o.v)}
+    return;
+  }
+  if(busy||!S||S.over)return;
+  const k=e.key;
+  if(k==='ArrowUp'||k==='w'||k==='W'){e.preventDefault();act(forward)}
+  else if(k==='ArrowLeft'||k==='a'||k==='A'){e.preventDefault();turn(-1)}
+  else if(k==='ArrowRight'||k==='d'||k==='D'){e.preventDefault();turn(1)}
+  else if(k==='ArrowDown'||k==='s'||k==='S'){e.preventDefault();turn(2)}
+  else if(k==='m'||k==='M'){showMap=!showMap;draw()}
+  else if(k==='c'||k==='C')act(camp);
+  else if(k==='h'||k==='H')help();
+  else if(/^[1-6]$/.test(k))sheet(+k-1);
+});
+$('pF').onclick=()=>act(forward);$('pL').onclick=()=>turn(-1);$('pR').onclick=()=>turn(1);$('pB').onclick=()=>turn(2);
+$('pM').onclick=()=>{if(S&&!CS){showMap=!showMap;draw()}};$('pC').onclick=()=>act(camp);
+function start(data){
+  if(data&&data.S&&data.S.party){S=data.S;enter('The wind howls on.')}
+  else{S=newState();roster();draw();title()}
+  requestAnimationFrame(frame);
+}
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
