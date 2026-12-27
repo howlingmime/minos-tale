@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Minos' Tale</title>
-<meta name="claude:search" content="Minos' Tale is a first-person, turn-based dungeon-crawler role-playing game set in the windswept second circle of a Dante-inspired hell. You guide a party of six through a stone labyrinth full of howling gales, fight damned shades and demons, cast spells, sing bard songs and gather three sigils to face the judge Minos. It looks like a retro 1980s computer RPG, with a painted 3D maze view, a scrolling message box and a party roster.">
+<meta name="claude:search" content="Minos' Tale is a first-person, turn-based dungeon-crawler role-playing game set in the windswept second circle of a Dante-inspired hell. You guide a party of six through a stone labyrinth full of howling gales, fight damned shades and demons, solve wind-vane and sentencing puzzles, sing bard songs and gather three sigils to face the judge Minos. It looks like a retro 1980s computer RPG, with a painted 3D maze view, a scrolling message box and a party roster.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English+SC&family=VT323&display=swap" rel="stylesheet">
@@ -114,6 +114,7 @@ const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},se
 /* ---------------- THE MAP ---------------- */
 const W=22,H=22,DX=[0,1,0,-1],DY=[-1,0,1,0],DIRN=['North','East','South','West'];
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const prevPos={x:0,y:21};
 const isCourt=(x,y)=>x>=9&&x<=12&&y>=9&&y<=12;
 const isLair=(x,y)=>x>=18&&x<=19&&y>=1&&y<=2;
 const inB=(x,y)=>x>=0&&y>=0&&x<W&&y<H;
@@ -166,6 +167,9 @@ sp(20,19,{t:'msg',id:'fury'});
 sp(11,20,{t:'msg',id:'queens'});
 sp(19,11,{t:'msg',id:'paw'});
 sp(7,15,{t:'msg',id:'jero'});
+sp(12,16,{t:'msg',id:'circles'});
+sp(8,17,{t:'msg',id:'truth'});
+sp(14,4,{t:'msg',id:'pen'});
 sp(10,13,{t:'gatefront'});
 sp(13,15,{t:'spring',safe:1});
 sp(2,2,{t:'lovers'});
@@ -193,7 +197,10 @@ const MSG={
   gird:'At the Gate you will be asked what the Judge girds himself with. Count the circles and you will know the word.',
   song:'The lovers answer neither blade nor prayer. They answer only to song.',
   bull:'The Bull is walled in to the east. Only eyes that hunt in shadow will find the seam in the stone.',
-  fury:'Beyond lies the eye of the storm, where the Fury gathers the winds of the damned.',
+  fury:'The Fury\'s eye is walled with wind. Turn its four vanes as the winds woke on the first morning: Boreas of the north woke first; the sigh of evening answered him; then came the furnace-breath of noon; the wind of dawn, ashamed, came last.',
+  circles:'Carved by a bored demon clerk: I Limbo. II Lust. III Gluttony. IV Greed. V Wrath. VI Heresy. VII Violence (murderers, suicides, usurers). VIII Fraud (flatterers, simonists, fortune-tellers, false counsellors). IX Treachery.',
+  truth:'Scratched by an earlier visitor: "He demanded my sin. I told him the truth: it was all a clerical error. He went very quiet, and then he went very red."',
+  pen:'The Bull\'s pen was shut with a portcullis that only a back like a barbarian\'s could lift. Rage helps.',
   queens:'Semiramis passed this way, and Dido, and Cleopatra, and Helen. The wind did not stop for any of them.',
   paw:'A pawprint is scorched into the flagstone. Snarlspark sniffs it, sneezes twice, and growls: kin.',
   jero:'Scratched beneath in two different hands: "I am the knife." "I am the song." "SHUT UP." "No, YOU shut up."',
@@ -206,7 +213,7 @@ const IT={
   ash:{n:'Phoenix Ash',use:'raise',price:250,d:'Raises a fallen comrade.'},
   bottle:{n:'Gale in a Bottle',use:'bomb',price:90,d:'Uncorked in battle: 3d8 to a group.'},
   greataxe:{n:'Greataxe',slot:'w',dmg:[2,6,0],for:['barb'],price:120},
-  jaws:{n:'Hellhound Jaws',slot:'w',dmg:[1,10,0],for:['hound'],nat:1},
+  jaws:{n:'Hellhound Jaws',slot:'w',dmg:[1,10,0],for:['hound'],price:10},
   longsword:{n:'Elven Longsword',slot:'w',dmg:[1,8,1],for:['paladin','barb'],price:90},
   runehammer:{n:'Rune Hammer',slot:'w',dmg:[1,6,2],for:['cleric'],price:80},
   dagger:{n:'Obsidian Dagger',slot:'w',dmg:[1,4,1],for:['warlock','cleric','paladin','barb','jero'],price:20},
@@ -218,10 +225,10 @@ const IT={
   flail:{n:'Dis-Iron Flail',slot:'w',dmg:[2,6,1],for:['cleric'],price:320},
   hexrod:{n:'Hexwood Rod',slot:'w',dmg:[1,6,0],spell:3,for:['warlock'],price:340,d:'Warlock spells strike harder.'},
   furs:{n:'Bearskin Furs',slot:'a',ac:2,for:['barb'],price:40},
-  emberhide:{n:'Ember Hide',slot:'a',ac:2,for:['hound'],nat:1},
+  emberhide:{n:'Ember Hide',slot:'a',ac:2,for:['hound'],price:10},
   elvenmail:{n:'Elven Mail',slot:'a',ac:4,for:['paladin','cleric','barb'],price:200},
   dwarfchain:{n:'Dwarven Chain',slot:'a',ac:4,for:['cleric','paladin','barb'],price:200},
-  scales:{n:'Dragon Scales',slot:'a',ac:2,for:['warlock'],nat:1},
+  scales:{n:'Dragon Scales',slot:'a',ac:2,for:['warlock'],price:10},
   leathers:{n:'Drow Leathers',slot:'a',ac:2,for:['jero','warlock','cleric','paladin','barb'],price:60},
   galemail:{n:'Brass Gale-Mail',slot:'a',ac:5,for:['barb','paladin','cleric'],price:380},
   barding:{n:'Spiked War-Barding',slot:'a',ac:4,for:['hound'],price:260},
@@ -277,10 +284,11 @@ const MON={
   fiend:{n:'Velvet Fiend',pl:'Velvet Fiends',hp:[5,8,0],ac:4,hit:4,dmg:[2,6,0],xp:110,gold:40,rider:'drain',fiend:1,num:[1,3],lk:{k:'fiend',c:'#6a2556'}},
   wraith:{n:'Storm Wraith',pl:'Storm Wraiths',hp:[5,8,5],ac:5,hit:4,dmg:[1,10,0],xp:140,gold:35,undead:1,ab:'storm',abc:.25,num:[1,2],lk:{k:'wraith',c:'#7fa0ff'}},
   djinn:{n:'Cyclone Djinn',pl:'Cyclone Djinn',hp:[6,8,0],ac:3,hit:5,dmg:[2,8,0],xp:180,gold:60,ab:'gust',abc:.4,num:[1,1],lk:{k:'djinn',c:'#8ab4c8'}},
-  fury:{n:'the Gale Fury',pl:'Gale Furies',boss:1,hp:[0,0,120],ac:3,hit:5,dmg:[2,8,0],atks:2,xp:650,gold:200,ab:'storm',abc:.35,fiend:1,num:[1,1],lk:{k:'fury',c:'#3d6e8f'}},
-  bull:{n:'the Bull of the Labyrinth',pl:'Bulls',boss:1,hp:[0,0,170],ac:2,hit:6,dmg:[3,8,0],atks:1,xp:950,gold:300,ab:'gore',abc:.3,num:[1,1],lk:{k:'bull',c:'#5a3420'}},
-  minos:{n:'Minos, Judge of the Damned',pl:'Judges',boss:1,hp:[0,0,330],ac:0,hit:8,dmg:[2,10,0],atks:2,xp:3000,gold:1000,ab:'coil',abc:.4,fiend:1,num:[1,1],lk:{k:'minos',c:'#8a6a2a'}},
+  fury:{n:'the Gale Fury',pl:'Gale Furies',boss:1,hp:[0,0,170],ac:3,hit:5,dmg:[2,8,0],atks:2,xp:650,gold:200,ab:'storm',abc:.35,fiend:1,num:[1,1],lk:{k:'fury',c:'#3d6e8f'}},
+  bull:{n:'the Bull of the Labyrinth',pl:'Bulls',boss:1,hp:[0,0,240],ac:2,hit:7,dmg:[3,8,0],atks:1,xp:950,gold:300,ab:'gore',abc:.3,num:[1,1],lk:{k:'bull',c:'#5a3420'}},
+  minos:{n:'Minos, Judge of the Damned',pl:'Judges',boss:1,hp:[0,0,560],ac:-1,hit:9,dmg:[2,10,3],atks:3,xp:3000,gold:1000,ab:'coil',abc:.4,fiend:1,num:[1,1],lk:{k:'minos',c:'#8a6a2a'}},
 };
+const DISG=['a weeping shade, indistinguishable from the rest','a Tempest Imp, picking its nose','a pillar of black stone','a very bored demon clerk with a clipboard','one of the Fury\'s stray feathers, somehow','Snarlspark. A second Snarlspark. Nobody is comfortable with this'];
 const TIERS=[['shade','imp','hound','shade'],['paramour','siren','lamia','hound','imp'],['fiend','wraith','djinn','lamia','siren','paramour']];
 const an=d=>d.boss?d.n:(/^[aeiou]/i.test(d.n)?'an ':'a ')+d.n;
 const grpName=g=>{const n=g.foes.filter(f=>f.hp>0).length;return g.d.boss?cap(g.d.n):`${n} ${n>1?g.d.pl:g.d.n}`};
@@ -293,7 +301,7 @@ function newState(){return{
   party:[
     ch('Freydis','Human','barb',{st:18,iq:8,dx:13,cn:17,lk:11},30,0,'greataxe','furs'),
     ch('Snarlspark','Dire Pug/Hellhound','hound',{st:16,iq:6,dx:15,cn:16,lk:14},26,0,'jaws','emberhide'),
-    ch('Tsaytte','Elf','paladin',{st:14,iq:15,dx:13,cn:13,lk:10},22,12,'longsword','elvenmail'),
+    ch('Tsaeytte','Elf','paladin',{st:14,iq:15,dx:13,cn:13,lk:10},22,12,'longsword','elvenmail'),
     ch('Galen','Dwarf','cleric',{st:13,iq:12,dx:9,cn:16,lk:12},20,16,'runehammer','dwarfchain'),
     ch('Rin','Dragonborn','warlock',{st:12,iq:16,dx:11,cn:13,lk:11},16,14,'dagger','scales'),
     ch('Jero','Drow','jero',{st:11,iq:13,dx:18,cn:12,lk:15},18,0,'shortbow','leathers'),
@@ -306,11 +314,11 @@ const lk=c=>c.lk+(IT[c.t]?.lk||0);
 function ac(c,cs){
   let a=10-bon(c.dx)-(IT[c.a]?.ac||0)-(IT[c.t]?.ac||0);
   if(S.song==='windward')a-=1;
-  if(cs){if(cs.ward)a-=2;if(cs.rage[c.name])a+=2;if(cs.def[c.name])a-=4}
+  if(cs){if(cs.ward)a-=2;if(cs.rage[c.name])a+=3;if(cs.def[c.name])a-=4}
   return a;
 }
 const weapon=c=>c.cls==='jero'&&S.jero==='song'?{n:'Lute',dmg:[1,4,0]}:IT[c.w];
-const hitB=(c,cs)=>{const w=weapon(c);return Math.floor(c.lvl/2)+(w.bow?bon(c.dx):bon(c.st))+(w.hit||0)+(IT[c.t]?.hit||0)+(cs?.bless?2:0)};
+const hitB=(c,cs)=>{const w=weapon(c);return Math.floor(c.lvl/2)+(w.bow?bon(c.dx):bon(c.st))+(w.hit||0)+(IT[c.t]?.hit||0)+(cs?.bless?2:0)+(cs?.mascot?1:0)};
 function wDmg(c,cs){
   const w=weapon(c);let d=roll(...w.dmg)+(w.bow?0:Math.max(0,bon(c.st)));
   if(cs?.rage[c.name])d+=roll(1,6,Math.floor(c.lvl/2));
@@ -319,8 +327,13 @@ function wDmg(c,cs){
 }
 const nAtk=c=>c.cls==='barb'?1+Math.floor(c.lvl/4):c.cls==='hound'?1+(c.lvl>=5?1:0):c.cls==='jero'&&S.jero==='shadow'?1+(c.lvl>=5?1:0):c.cls==='paladin'&&c.lvl>=6?2:1;
 const jero=()=>S.party.find(c=>c.cls==='jero');
+const nm=c=>c.cls==='jero'&&S.jero==='shadow'?'Peri':c.name;
+const tsay=()=>S.party.find(c=>c.cls==='paladin');
+const morrowUp=()=>tsay().cond!=='Dead';
+let ravenT=-9999;
+function raven(){ravenT=performance.now()}
 const avgLvl=()=>{const a=alive();return a.reduce((s,c)=>s+c.lvl,0)/Math.max(1,a.length)};
-const XPT=[0,0,150,400,800,1400,2200,3300,4700,6500,9000,12000,16000];
+const XPT=[0,0,200,550,1100,1900,3000,4500,6500,9000,12500,17000,23000];
 const xpFor=l=>l<XPT.length?XPT[l]:XPT[XPT.length-1]+(l-XPT.length+1)*5000;
 
 /* ---------------- AUDIO ---------------- */
@@ -529,6 +542,15 @@ function frame(t){
         }
         G.restore();
       }
+      const rt=(t-ravenT)/2600;
+      if(rt>=0&&rt<1){
+        const x=-60+rt*(VW+120),y=90+Math.sin(rt*6)*30,fl=Math.sin(t/70)*18;
+        G.save();G.translate(x,y);G.fillStyle='#050305';G.beginPath();G.ellipse(0,0,22,9,0,0,7);G.fill();
+        G.beginPath();G.arc(20,-4,8,0,7);G.fill();G.beginPath();G.moveTo(27,-5);G.lineTo(38,-2);G.lineTo(27,0);G.fill();
+        G.beginPath();G.moveTo(-6,-3);G.quadraticCurveTo(-10,-30-fl,-40,-24-fl*1.4);G.quadraticCurveTo(-20,-10,6,-2);G.fill();
+        G.beginPath();G.moveTo(-20,0);G.lineTo(-38,-6);G.lineTo(-36,6);G.fill();
+        G.fillStyle='#ffd06a';G.beginPath();G.arc(23,-6,1.8,0,7);G.fill();G.restore();
+      }
     }
   }
   requestAnimationFrame(frame);
@@ -538,9 +560,9 @@ function frame(t){
 function roster(){
   if(!S)return;
   const fr=alive().slice(0,3);
-  $('roster').tBodies[0].innerHTML=S.party.map((c,i)=>`<tr data-i="${i}" class="${c.cond==='Dead'?'dead':c.cond==='Poisoned'?'poison':''} ${fr.includes(c)?'front':''}"><td class="name">${i+1} ${esc(c.name)}</td><td>${esc(c.race)}</td><td>${esc(clsName(c))}</td><td>${c.lvl}</td><td>${ac(c,CS)}</td><td>${c.hp}/${c.mhp}</td><td class="cond">${CS?.charm[c.name]?'Charmed':c.cond}</td><td>${c.cls==='jero'?(S.jero==='song'?S.tunes+' tunes':'-'):c.msp?c.sp+'/'+c.msp:'-'}</td></tr>`).join('');
+  $('roster').tBodies[0].innerHTML=S.party.map((c,i)=>`<tr data-i="${i}" class="${c.cond==='Dead'?'dead':c.cond==='Poisoned'?'poison':''} ${fr.includes(c)?'front':''}"><td class="name">${i+1} ${esc(nm(c))}</td><td>${esc(c.race)}</td><td>${esc(clsName(c))}</td><td>${c.lvl}</td><td>${ac(c,CS)}</td><td>${c.hp}/${c.mhp}</td><td class="cond">${CS?.charm[c.name]?'Charmed':c.cond}</td><td>${c.cls==='jero'?(S.jero==='song'?S.tunes+' tunes':'-'):c.msp?c.sp+'/'+c.msp:'-'}</td></tr>`).join('');
   const sig=['wind','longing','judg'].map(k=>S.f.sig[k]?'◆':'◇').join('');
-  $('loc').innerHTML=`<span>${isCourt(S.x,S.y)?'Court of Judgment':'Labyrinth of Winds'}</span><span><b>${H-1-S.y}</b> N, <b>${S.x}</b> E</span><span>Facing <b>${DIRN[S.dir]}</b></span><span>Jero: <b>${S.jero==='shadow'?'the Knife':'the Song'}</b></span><span>Song: <b>${S.song?SONGS[S.song].n:'none'}</b></span><span>Gold <b>${S.gold}</b></span><span>Sigils <b>${sig}</b></span>`;
+  $('loc').innerHTML=`<span>${isCourt(S.x,S.y)?'Court of Judgment':'Labyrinth of Winds'}</span><span><b>${H-1-S.y}</b> N, <b>${S.x}</b> E</span><span>Facing <b>${DIRN[S.dir]}</b></span><span>Drow: <b>${S.jero==='shadow'?'Peri':'Jero'}</b></span>${S.disguise>0?'<span>Rin: <b>disguised</b></span>':''}${S.invis>0?'<span><b>Invisible</b></span>':''}<span>Song: <b>${S.song?SONGS[S.song].n:'none'}</b></span><span>Gold <b>${S.gold}</b></span><span>Sigils <b>${sig}</b></span>`;
   $('foes').textContent=CS?CS.groups.filter(g=>g.foes.some(f=>f.hp>0)).map((g,i)=>`${i+1}) ${grpName(g)} (${(i+1)*10}')`).join('   '):'';
 }
 function exploreCmds(){$('prompt').textContent='';$('cmds').innerHTML=''}
@@ -556,10 +578,10 @@ function sheet(i){
   const it=id=>id?`${esc(IT[id].n)}${IT[id].dmg?` (${IT[id].dmg[0]}d${IT[id].dmg[1]}${IT[id].dmg[2]?'+'+IT[id].dmg[2]:''})`:''}${IT[id].ac?` (AC ${IT[id].ac})`:''}`:'none';
   const slot=(s,label)=>{const id=c[s];return`<div class="it"><span><span style="color:var(--dim)">${label}:</span> ${it(id)}</span>${id&&!IT[id].nat&&!busy?`<button data-un="${s}">Remove</button>`:''}</div>`};
   const sp=spellsOf(c).map(k=>`<div class="it"><span><b style="color:var(--ember);font-weight:400">${k}</b> ${esc(SP[k].n)}, ${SP[k].cost} sp. ${esc(SPD[k])}</span></div>`).join('');
-  const abil={barb:'Rage: once a fight, enter a battle-fury (more damage, worse AC) and attack.',hound:'Hellfire Breath: once a fight, scorch the front rank of foes.',warlock:'Dragon Breath: once a fight, a gout of acid-green flame on one group.',paladin:'Wild magic: Wild Surge has eight possible outcomes.',cleric:'Banish Shade burns only the undead.',jero:S.jero==='shadow'?'The Knife: shoots any rank with the bow; Hide makes the next shot a triple-damage strike; spots hidden doors and traps.':'The Song: sings songs that last until Jero changes again; the lovers of this circle respond to song.'}[c.cls];
+  const abil={barb:'Rage: a battle-fury that adds damage but makes her easier to hit (AC 3 worse). She may also fly into one when badly hurt.',hound:'Hellfire Breath: once a fight, scorch the front rank of foes. Party mascot: while Snarlspark lives, the party fights at +1 to hit, and spirits lift on the road.',warlock:'Dragon Breath: once a fight, a gout of acid-green flame on one group. Disguise Self: in battle, appear as something else so foes ignore Rin for a few rounds; in camp, a longer disguise means fewer encounters and better prices.',paladin:'Wild magic: Wild Surge has eight outcomes, and any spell may set off a strange side effect. Morrow, a raven, flies with Tsaeytte: shielding allies, blinding foes, scouting, and nudging the party toward things worth finding.',cleric:'Banish Shade burns only the undead.',jero:S.jero==='shadow'?'Peri, the Assassin/Ranger: shoots any rank with the bow; Hide makes the next shot a triple-damage strike; spots hidden doors and traps.':'Jero, the Bard: sings songs that last until Peri returns; the lovers of this circle respond to song.'}[c.cls];
   const songs=c.cls==='jero'?songsOf(c).map(k=>`<div class="it"><span><b style="color:var(--wind);font-weight:400">${esc(SONGS[k].n)}</b>. ${esc(SONGS[k].d)}</span></div>`).join(''):'';
-  const pack=S.pack.map((id,j)=>{const I=IT[id];let b='';if(!busy){if(I.slot&&canUse(c,id))b=`<button data-eq="${j}">Equip</button>`;else if(I.use&&I.use!=='bomb')b=`<button data-use="${j}">Use on ${esc(c.name)}</button>`}return`<div class="it"><span>${it(id)}${I.d?` · <span style="color:var(--dim)">${esc(I.d)}</span>`:''}</span>${b}</div>`}).join('')||'<p style="color:var(--dim)">The pack is empty.</p>';
-  openPanel(`<h2>${esc(c.name)}</h2><p>${esc(c.race)} ${esc(clsName(c))} · Level ${c.lvl} · ${c.cond}</p>
+  const pack=S.pack.map((id,j)=>{const I=IT[id];let b='';if(!busy){if(I.slot&&canUse(c,id))b=`<button data-eq="${j}">Equip</button>`;else if(I.use&&I.use!=='bomb')b=`<button data-use="${j}">Use on ${esc(nm(c))}</button>`}return`<div class="it"><span>${it(id)}${I.d?` · <span style="color:var(--dim)">${esc(I.d)}</span>`:''}</span>${b}</div>`}).join('')||'<p style="color:var(--dim)">The pack is empty.</p>';
+  openPanel(`<h2>${esc(nm(c))}${c.cls==='jero'?` <span style="font-size:22px;color:var(--dim)">(${S.jero==='shadow'?'also Jero':'also Peri'})</span>`:''}</h2><p>${esc(c.race)} ${esc(clsName(c))} · Level ${c.lvl} · ${c.cond}</p>
   <div class="stats"><div><span>ST</span> ${c.st}</div><div><span>IQ</span> ${c.iq}</div><div><span>DX</span> ${c.dx}</div><div><span>CN</span> ${c.cn}</div><div><span>LK</span> ${lk(c)}</div><div><span>Hits</span> ${c.hp}/${c.mhp}</div><div><span>SpPt</span> ${c.sp}/${c.msp}</div><div><span>AC</span> ${ac(c,null)}</div><div><span>XP</span> ${c.xp}</div><div><span>Next</span> ${xpFor(c.lvl+1)}</div></div>
   <p style="margin-top:10px">${esc(abil)}</p>
   <h3>Equipment</h3>${slot('w','Weapon')}${slot('a','Armor')}${slot('t','Trinket')}
@@ -568,7 +590,7 @@ function sheet(i){
   <div class="row"><button id="shPrev">Previous</button><button id="shNext">Next</button><button id="shX">Close</button></div>`);
   const card=$('card');
   card.querySelectorAll('[data-un]').forEach(b=>b.onclick=()=>{const s=b.dataset.un;S.pack.push(c[s]);c[s]=null;roster();sheet(i)});
-  card.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const j=+b.dataset.eq,id=S.pack[j],s=IT[id].slot;if(c[s]&&IT[c[s]].nat){line(`${c.name} cannot remove ${IT[c[s]].n}.`,'sys');return}S.pack.splice(j,1);if(c[s])S.pack.push(c[s]);c[s]=id;roster();sheet(i)});
+  card.querySelectorAll('[data-eq]').forEach(b=>b.onclick=()=>{const j=+b.dataset.eq,id=S.pack[j],s=IT[id].slot;if(c[s]&&IT[c[s]].nat){line(`${nm(c)} cannot remove ${IT[c[s]].n}.`,'sys');return}S.pack.splice(j,1);if(c[s])S.pack.push(c[s]);c[s]=id;roster();sheet(i)});
   card.querySelectorAll('[data-use]').forEach(b=>b.onclick=async()=>{const j=+b.dataset.use;await useItem(S.pack[j],c,null,j,true);roster();sheet(i)});
   $('shPrev').onclick=()=>sheet((i+5)%6);$('shNext').onclick=()=>sheet((i+1)%6);$('shX').onclick=closePanel;
 }
@@ -577,7 +599,9 @@ function help(){
   <p>Minos, Judge of the Damned, coiled his tail twice around your company's ledger and flung all six of you into the Second Circle, where the souls of the lustful are blown forever on a black wind. A clerical error, surely. Find the three sigils, open the Gate of Judgment at the heart of the labyrinth, and demand a retrial.</p>
   <h3>Moving</h3><p>W or Up: forward. A/D or Left/Right: turn. S or Down: about face. M: map. C: camp (rest, cast healing, sing, reorder, save). Click a name in the roster, or press 1–6, for a character sheet: equip gear and use items there.</p>
   <h3>Fighting</h3><p>Only the first three living members can strike with hand weapons. Foes come in ranked groups at 10', 20', 30'; only the front group can be struck in melee. Spells, arrows and breath reach any group. Bosses cannot be fled.</p>
-  <h3>Jero's two selves</h3><p>Every 40 turns Jero changes. <b>The Knife</b> (Assassin/Ranger) shoots any rank, hides for triple-damage strikes, and notices hidden doors and snares. <b>The Song</b> (Bard) sings songs that last until the change. Some things in this labyrinth need one self, some the other. Camp lets you wait for the change.</p>
+  <h3>Jero and Peri</h3><p>Every 40 turns the drow changes. <b>Peri</b> (Assassin/Ranger) shoots any rank, hides for triple-damage strikes, and notices hidden doors and snares. <b>Jero</b> (Bard) sings songs that last until the change. Some things in this labyrinth need one self, some the other. Camp lets you wait for the change.</p>
+  <h3>Puzzles and judgements</h3><p>The road to the Judge is guarded: a rose hedge, a wall of wind with four vanes, a hidden pen behind a portcullis, a clerk who wants three souls sentenced to the right circles, a riddling gate, and the Judge himself, who will ask your sin. Read the walls. Every answer is written somewhere.</p>
+  <h3>The company's quirks</h3><p>Freydis rages: more damage, easier to hit. Snarlspark breathes fire and, as party mascot, keeps everyone's spirits (and aim) up. Tsaeytte's magic sets off strange wild surges, and Tsaeytte's raven Morrow sometimes shields, scouts, blinds foes or points the way. Rin can Disguise Self, in battle or in camp.</p>
   <h3>The circle</h3><p>Gales hurl you about unless a Windward Hymn steadies you. Writing on the walls gives hints. Old Fumo trades near the stairs; the Spring of Tears restores spell points and tunes. Save often.</p>
   <div class="row"><button id="hX">Back to the wind</button></div>`);
   $('hX').onclick=closePanel;
@@ -595,11 +619,11 @@ async function forward(){
   showMap=false;const d=S.dir;
   if(blocked(S.x,S.y,d)){
     if(edgeIs(S.x,S.y,d,GATE))return gate();
-    if(edgeIs(S.x,S.y,d,SECRET)&&jeroKnife()){S.f.secret=true;draw();await say('Jero runs a gloved finger along the stone, smirks, and presses. A hidden door grinds open!','good')}
+    if(edgeIs(S.x,S.y,d,SECRET)&&jeroKnife()){S.f.secret=true;draw();await say('Peri runs a gloved finger along the stone, smirks, and presses. A hidden door grinds open!','good')}
     else{sfx('bump');return}
     return;
   }
-  S.x+=DX[d];S.y+=DY[d];sfx('step');await afterStep(false);
+  prevPos.x=S.x;prevPos.y=S.y;S.x+=DX[d];S.y+=DY[d];sfx('step');await afterStep(false);
 }
 const jeroKnife=()=>S.jero==='shadow'&&jero().cond!=='Dead';
 const jeroSong=()=>S.jero==='song'&&jero().cond!=='Dead';
@@ -607,7 +631,7 @@ async function tick(n){
   for(let i=0;i<n;i++){
     S.steps++;
     for(const c of S.party){if(c.cond==='Dead')continue;
-      if(c.cond==='Poisoned'){c.hp--;if(c.hp<=0){c.hp=0;c.cond='Dead';await say(`${c.name} succumbs to the poison!`,'bad')}}
+      if(c.cond==='Poisoned'){c.hp--;if(c.hp<=0){c.hp=0;c.cond='Dead';await say(`${nm(c)} succumbs to the poison!`,'bad')}}
       if(S.song==='lullaby'&&c.cond!=='Dead')c.hp=Math.min(c.mhp,c.hp+1);
       if(S.steps%8===0&&c.msp)c.sp=Math.min(c.msp,c.sp+1);
     }
@@ -616,15 +640,21 @@ async function tick(n){
 }
 async function flipJero(){
   const j=jero();
-  if(S.jero==='shadow'){S.jero='song';if(j.cond!=='Dead')await say("Jero's crimson eyes soften. The Assassin's scowl melts into a minstrel's grin and a lute appears from nowhere. \"Did someone ask for a song?\" (Jero is now a Bard.)",'warn')}
-  else{S.jero='shadow';if(j.cond!=='Dead')await say('Jero\'s grin curdles. The lute is slung away and the bow comes out. "Enough noise." (Jero is now an Assassin/Ranger.)','warn');if(S.song){S.song=null;await say('The song falters and dies on the wind.','sys')}}
+  if(S.jero==='shadow'){S.jero='song';if(j.cond!=='Dead')await say("Peri's crimson eyes soften. The assassin's scowl melts into a minstrel's grin and a lute appears from nowhere. \"Did someone ask for a song?\" (Jero, the Bard, is back.)",'warn')}
+  else{S.jero='shadow';if(j.cond!=='Dead')await say('Jero\'s grin curdles. The lute is slung away and the bow comes out. "Enough noise." (Peri, the Assassin/Ranger, has taken over.)','warn');if(S.song){S.song=null;await say('The song falters and dies on the wind.','sys')}}
   roster();
 }
 async function afterStep(fromWind){
   const k=S.x+','+S.y;S.seen[k]=1;draw();roster();
   await tick(1);
   if(!alive().length)return gameOver();
-  if(k==='17,2'&&!S.f.secret&&jeroKnife()){S.f.secret=true;draw();await say('Jero stops dead and squints at the east wall. "There\'s a seam. Someone walled something in." A hidden door grinds open!','good')}
+  if(S.invis>0)S.invis--;if(S.disguise>0&&--S.disguise===0)await say('Rin\'s disguise fades.','sys');
+  if(!fromWind){
+    if(morrowUp()&&S.steps%30===0&&Math.random()<.5)await morrowNudge();
+    else if(tsay().cond!=='Dead'&&Math.random()<1/55)await wild(null);
+    else if(Math.random()<1/60)await mascot();
+  }
+  if(k==='17,2'&&!S.f.secret&&jeroKnife()){S.f.secret=true;draw();await say('Peri stops dead and squints at the east wall. "There\'s a seam. Someone walled something in." A hidden door grinds open!','good')}
   const s=SPEC[k];
   if(s)await special(s,k);
   if(S.over)return;
@@ -634,7 +664,10 @@ async function afterStep(fromWind){
   }
   if(!fromWind&&TRAPS[k])await trap();
   if(!alive().length)return gameOver();
-  if(!s&&Math.random()<.075)await encounter();
+  if(!s&&Math.random()<(S.invis>0?0:S.disguise>0?.035:.075)){
+    if(morrowUp()&&Math.random()<.22){raven();await say('Morrow drops out of the dark, croaking urgently. You flatten into an alcove as a band of the damned blows past.','good')}
+    else await encounter();
+  }
 }
 async function gale(k){
   S.f.gale[k]=1;sfx('gale');
@@ -646,20 +679,23 @@ async function gale(k){
   await afterStep(true);
 }
 async function trap(){
-  if(jeroKnife()&&Math.random()<.65){await say('Jero hisses "Stop." A tripwire of braided hair glints across the floor. You step around it.','good');return}
+  if(morrowUp()&&Math.random()<.25){raven();await say('Morrow lands on a tripwire of braided hair and caws until you step around it.','good');return}
+  if(jeroKnife()&&Math.random()<.65){await say('Peri hisses "Stop." A tripwire of braided hair glints across the floor. You step around it.','good');return}
   await say('The floor gives way to a shallow pit lined with rose thorns!','bad');
-  for(const c of alive()){if(roll(1,20)+bon(lk(c))>=15)continue;const d=roll(1,6,1);await hurt(c,d,`${c.name} is torn for ${d} damage.`)}
+  for(const c of alive()){if(roll(1,20)+bon(lk(c))>=15)continue;const d=roll(1,6,1);await hurt(c,d,`${nm(c)} is torn for ${d} damage.`)}
 }
 async function hurt(c,d,msg){
   c.hp-=d;
-  if(c.hp<=0){c.hp=0;c.cond='Dead';sfx('die');await say(`${msg} ${c.name} has fallen!`,'bad')}
-  else await say(msg,'warn');
+  if(c.hp<=0){c.hp=0;c.cond='Dead';sfx('die');await say(`${msg} ${nm(c)} has fallen!`,'bad')}
+  else{await say(msg,'warn');
+    if(CS&&c.cls==='barb'&&!CS.rage[c.name]&&c.hp<c.mhp*.5&&Math.random()<.6){CS.rage[c.name]=1;await say(`The pain only makes ${nm(c)} angrier. She flies into a roaring rage!`,'warn')}}
 }
 async function special(s,k){
   switch(s.t){
   case'stairs':await say('Stairs climb toward Limbo, but an iron grate bearing the seal of Minos bars the way. There is no going back.','sys');break;
   case'msg':await say(`Words are scrawled on the wall: "${MSG[s.id]}"`,'lore');break;
-  case'gatefront':await say(S.f.gate?'The Gate of Judgment stands open to the north.':'To the north looms the Gate of Judgment: bronze, sealed, with three empty sockets.','lore');break;
+  case'gatefront':if(!S.f.bench){await bench();if(!S.f.bench){bounce();break}}
+    await say(S.f.gate?'The Gate of Judgment stands open to the north.':'To the north looms the Gate of Judgment: bronze, sealed, with three empty sockets.','lore');break;
   case'shop':await shop();break;
   case'spring':await spring();break;
   case'chest':if(!S.f.chest[k])await chest(s,k);break;
@@ -667,11 +703,13 @@ async function special(s,k){
   case'whirl':{sfx('gale');await say('A great whirlwind of wailing souls lifts the party off its feet and carries you far away!','warn');S.x=s.to[0];S.y=s.to[1];S.seen[S.x+','+S.y]=1;draw();await say('It drops you somewhere else in the labyrinth.','sys');break}
   case'fury':
     if(S.f.sig.wind){await say('Only a calm eddy remains where the Fury fell.','sys');break}
+    if(!S.f.wall&&!await windWall()){bounce();break}
     await say('The wind here has a voice, and it is screaming. Down out of the black sky comes the Gale Fury, her wings stitched from a thousand torn souls.','warn');
     if(await combat([['fury',1],['imp',2]],{boss:1,intro:'She descends with'})==='win'){S.f.sig.wind=1;sfx('win');await say('From the Fury\'s tattered wing you pry loose a disc of storm-glass: the Sigil of the Gale!','good')}
     break;
   case'bull':
     if(S.f.sig.judg){await say('The Bull\'s pen is quiet now.','sys');break}
+    if(!S.f.portc&&!await portcullis()){bounce();break}
     await say('In the hidden pen, something huge snorts and paws the stone. Walled up for ages with no one to hate, the Bull of the Labyrinth is delighted to see you.','warn');
     if(await combat([['bull',1]],{boss:1,intro:'Charging out of the dark comes'})==='win'){S.f.sig.judg=1;sfx('win');await say('Around the Bull\'s neck hangs a bronze seal shaped like a coiled tail: the Sigil of Judgment!','good')}
     break;
@@ -693,8 +731,10 @@ async function shop(){
     const v=await choose(`Fumo's stall · you have ${S.gold} gold`,[{l:'Buy',k:'b',v:'b'},{l:'Sell',k:'s',v:'s'},{l:'Leave',k:'l',v:'l',esc:1}]);
     if(v==='l'){await say('"Come back when you are richer, or deader."','lore');return}
     if(v==='b'){
-      const id=await choose('Buy what?',[...SHOP.map(id=>({l:`${IT[id].n} ${IT[id].price}g`,v:id,dis:IT[id].price>S.gold})),{l:'Back',k:'x',v:null,esc:1}]);
-      if(id){S.gold-=IT[id].price;S.pack.push(id);await say(`You buy the ${IT[id].n}. It goes into the party pack.`,'good')}
+      const pr=id=>S.disguise>0?Math.floor(IT[id].price*.8):IT[id].price;
+      if(S.disguise>0)line('Fumo squints at the disguised Rin and lowers every price by a fifth, sweating.','lore');
+      const id=await choose('Buy what?',[...SHOP.map(id=>({l:`${IT[id].n} ${pr(id)}g`,v:id,dis:pr(id)>S.gold})),{l:'Back',k:'x',v:null,esc:1}]);
+      if(id){S.gold-=pr(id);S.pack.push(id);await say(`You buy the ${IT[id].n}. It goes into the party pack.`,'good')}
     }else{
       if(!S.pack.length){await say('Your pack is empty. Fumo looks wounded.','sys');continue}
       const j=await choose('Sell what? (equipped gear must be removed on the character sheet first)',[...S.pack.map((id,j)=>({l:`${IT[id].n} ${Math.floor((IT[id].price||10)/2)}g`,v:j})),{l:'Back',k:'x',v:null,esc:1}]);
@@ -721,6 +761,7 @@ async function chest(s,k){
   await say(`Inside: ${s.gold} gold, and ${s.items.map(i=>IT[i].n).join(', ')}.`,'good');
 }
 async function lovers(){
+  if(!S.f.hedge&&!await hedge()){bounce();return}
   if(S.f.sig.longing){await say('Francesca and Paolo drift past on the wind and murmur your names kindly.','lore');return}
   await say('Two shades ride the wind together and never part: a woman and a man, wrapped in one another. Francesca and Paolo.','lore');
   if(!await choose('Approach the lovers?',[{l:'Listen to them',k:'l',v:1},{l:'Let them pass',k:'x',v:0,esc:1}]))return;
@@ -734,26 +775,115 @@ async function lovers(){
       await say('Francesca presses a rose-gold disc into Jero\'s hand: the Sigil of Longing. "And this," she says, giving a locket, "so you are not forgotten."','good');
     }
   }else if(jero().cond==='Dead')await say('None among you has the voice for it. The lovers drift away, disappointed.','sys');
-  else await say('Jero\'s hand strays toward a knife. The lovers recoil and are swept away. Something in Jero wanted to sing, but the other self held the tongue.','sys');
+  else await say('Peri\'s hand strays toward a knife. The lovers recoil and are swept away. Somewhere inside, Jero wanted to sing, but Peri held the tongue.','sys');
 }
 async function judgment(){
   await say('The Court of Judgment. On a throne of black marble sits Minos, vast and snarling, a ledger the size of a door across his knees. His tail lashes the floor.','lore');
   await say('"YOU AGAIN. I SENT YOU TO THE SECOND CIRCLE. I REMEMBER: TWO COILS." He wraps his tail around himself, once, twice, three times. "LET US SEE IF YOU PREFER THE THIRD."','warn');
-  const r=await combat([['minos',1],['wraith',2]],{boss:1,intro:'The Judge rises, flanked by'});
+  const r=await combat([['minos',1],['wraith',3]],{boss:1,intro:'The Judge rises, flanked by'});
   if(r==='win')await ending();
+}
+
+/* ---------------- PUZZLES & JUDGEMENTS ---------------- */
+function bounce(){S.x=prevPos.x;S.y=prevPos.y;draw();roster()}
+const someone=cls=>{const c=S.party.find(c=>c.cls===cls);return c.cond!=='Dead'?c:null};
+async function hedge(){
+  await say('A hedge of black roses, grown thick from three thousand years of sighs, walls off the place where the lovers drift. The thorns are as long as knives.','lore');
+  const sn=someone('hound'),fr=someone('barb'),o=[];
+  if(sn)o.push({l:'Snarlspark burns it',k:'b',v:'burn'});
+  if(fr)o.push({l:'Freydis hacks through',k:'h',v:'hack'});
+  o.push({l:'Back away',k:'x',v:null,esc:1});
+  const v=await choose('The hedge blocks the way.',o);
+  if(!v)return false;
+  if(v==='burn'){sfx('hit');await say('Snarlspark wheezes, sneezes twice, and torches the hedge. The roses burn with a smell like old love letters.','good')}
+  else{await say('Freydis hacks a path through the hedge. The thorns get everyone on the way past.','warn');for(const c of alive())c.hp=Math.max(1,c.hp-roll(1,4))}
+  S.f.hedge=1;return true;
+}
+async function windWall(){
+  await say('A wall of screaming wind rings the eye of the storm. Set into the stone before it are four bronze wind-vanes, each marked with a direction.','lore');
+  if(S.song==='windward'&&jeroSong()){await say('Jero sings the Windward Hymn louder. The wind cannot take hold of you, and you walk through the wall.','good');S.f.wall=1;return true}
+  if(morrowUp()&&Math.random()<.3){raven();await say('Morrow rides the gusts, finds a lull, and leads you through it, cawing smugly.','good');S.f.wall=1;return true}
+  if(!await choose('The wind-wall.',[{l:'Turn the vanes',k:'t',v:1},{l:'Back away',k:'x',v:0,esc:1}]))return false;
+  const seq=[];
+  for(let i=0;i<4;i++){const d=await choose(`Turn which vane ${['first','second','third','fourth'][i]}?`,['North','East','South','West'].map((n,j)=>({l:n,k:'nesw'[j],v:n})));seq.push(d)}
+  if(seq.join()==='North,West,South,East'){sfx('win');await say('The vanes lock into place one by one. The wall of wind sighs and falls silent. The eye of the storm lies open.','good');S.f.wall=1;return true}
+  await say(`You turn ${seq.join(', ')}. The vanes spin back, and the wind hurls you away!`,'bad');
+  for(const c of alive())c.hp=Math.max(1,c.hp-roll(1,4));
+  return false;
+}
+async function portcullis(){
+  await say('An iron portcullis, rusted solid, bars the pen. Something huge breathes on the far side and stamps.','lore');
+  const fr=someone('barb'),o=[];
+  if(fr)o.push({l:'Freydis rages and lifts',k:'r',v:'rage'});
+  alive().forEach(c=>o.push({l:`${nm(c)} lifts`,v:c}));
+  o.push({l:'Back away',k:'x',v:null,esc:1});
+  const v=await choose('Who will lift the portcullis?',o);
+  if(!v)return false;
+  const c=v==='rage'?fr:v;
+  let sc=roll(1,20)+bon(c.st)+Math.floor(c.lvl/2)+(c.cls==='barb'?3:0);
+  if(v==='rage'){sc+=5;const d=roll(2,4);c.hp=Math.max(1,c.hp-d);await say(`Freydis works herself into a fury, punching the bars until her knuckles bleed (${d} damage), then grabs hold.`,'warn')}
+  if(sc>=19){sfx('hit');await say(`With a shriek of rust, ${nm(c)} heaves the portcullis up and jams it open with the haft of a spear!`,'good');S.f.portc=1;return true}
+  await hurt(c,roll(1,6),`${nm(c)} strains until something in the back goes pop. The portcullis doesn't budge.`);
+  return false;
+}
+const CASES=[
+  ['a glutton who ate a whole swan, and then the plate',3],['a poet who ran off with his brother\'s wife',2],['a philosopher who taught that the soul dies with the body',6],
+  ['a merchant who hoarded coins and never spent one',4],['a duke who lost his temper and threw the cook into the moat',5],['a priest who sold church offices for gold',8],
+  ['a moneylender who charged interest on prayers',7],['a captain who sold his own brother to the enemy',9],['a virtuous scholar born before the faith',1],
+  ['a fortune-teller who claimed to see next Tuesday',8],['an assassin who murdered for hire',7],['a courtier who flattered a king into ruin',8],
+  ['a noble who opened the castle gate to invaders',9],['a sculptor who smashed a rival\'s statue in a rage',5],['a miser who starved his servants to save on bread',4],
+];
+const CIRC=['','I Limbo','II Lust','III Gluttony','IV Greed','V Wrath','VI Heresy','VII Violence','VIII Fraud','IX Treachery'];
+async function bench(){
+  await say('Before the Gate sits Scrivix, a clerk of Minos, at a desk heaped with case files. "Nobody bothers the Judge until the backlog is cleared. Sentence three of the damned correctly, in a row, and you may pass."','lore');
+  if(!await choose('Scrivix pushes the first file toward you.',[{l:'Take the bench',k:'t',v:1},{l:'Back away',k:'x',v:0,esc:1}]))return false;
+  let hint=!!someone('warlock');
+  const pool=CASES.slice().sort(()=>Math.random()-.5);
+  for(let i=0;i<3;i++){
+    const[sin,ans]=pool[i];
+    const opts=new Set([ans]);while(opts.size<4)opts.add(1+rnd(9));
+    const list=[...opts].sort((a,b)=>a-b).map(n=>({l:CIRC[n],v:n}));
+    if(hint)list.push({l:'Rin peeks (disguised as an auditor)',k:'r',v:'peek'});
+    await say(`Case ${i+1}: ${sin}.`,'lore');
+    let v=await choose('To which circle do you sentence this soul?',list);
+    if(v==='peek'){hint=false;await say(`Rin, disguised as a stern auditor from the Eighth Circle, leans over Scrivix's shoulder and reads the answer key: ${CIRC[ans]}. Scrivix sweats but says nothing.`,'good');v=ans}
+    if(v!==ans){
+      await say(`"${CIRC[v].toUpperCase()}?" Scrivix shrieks. "OVERTURNED ON APPEAL!" The case file bursts into a swarm of furious paper-imps.`,'bad');
+      await combat([['imp',2+rnd(3)]],{intro:'Out of the burst file come'});
+      return false;
+    }
+    sfx('spell');await say(`"${CIRC[ans]}. Correct." Scrivix stamps the file. THUNK.`,'good');
+  }
+  await say('"Backlog cleared. Fine. Go and bother him." Scrivix waves you toward the Gate and starts on a new pile.','good');
+  S.f.bench=1;return true;
+}
+async function minosQuestion(cs){
+  cs.judged=1;
+  await say('Minos staggers, roars, and slams the ledger open. "ENOUGH! STATE YOUR SIN, AND BE SENTENCED PROPERLY!"','warn');
+  const v=await choose('What is your sin?',[{l:'Lust',v:'l'},{l:'Wrath',v:'w'},{l:'Pride',v:'p'},{l:'Treachery',v:'t'},{l:'There is no sin. It was a clerical error.',v:'e'}].sort(()=>Math.random()-.5));
+  if(v==='e'){
+    sfx('win');await say('"A... CLERICAL..." Minos goes very quiet, and then very red. He starts flipping pages, muttering. He has forgotten he is in a fight.','good');
+    for(const g of cs.groups)g.foes.forEach(f=>{if(g.d.boss)f.sleep=2;else f.hp=0});
+    await say('His storm-wraiths, suddenly unsure of their paperwork, blow away.','good');
+  }else{
+    await say('"I KNEW IT." Minos wraps his tail around the whole party at once!','bad');
+    for(const c of alive())await hurt(c,roll(2,8),`${nm(c)} is crushed in the coils.`);
+    const m=cs.groups[0].foes[0];m.hp=Math.min(m.mhp,m.hp+40);await say('The Judge looks refreshed by a good sentencing.','warn');
+  }
 }
 
 /* ---------------- CAMP ---------------- */
 async function camp(){
   while(true){
-    const opts=[{l:'Rest',k:'r',v:'rest'},{l:'Wait for Jero to change',k:'w',v:'wait'},{l:'Cast a spell',k:'c',v:'cast'},{l:'Use an item',k:'u',v:'use'}];
+    const opts=[{l:'Rest',k:'r',v:'rest'},{l:S.jero==='shadow'?'Wait for Jero to return':'Wait for Peri to return',k:'w',v:'wait'},{l:'Cast a spell',k:'c',v:'cast'},{l:'Use an item',k:'u',v:'use'}];
     if(jeroSong())opts.push({l:`Sing (${S.tunes} tunes)`,k:'s',v:'sing',dis:S.tunes<1});
+    if(S.party.find(c=>c.cls==='warlock').cond!=='Dead')opts.push({l:'Rin: Disguise Self',k:'z',v:'disg'});
     opts.push({l:'Reorder party',k:'o',v:'order'},{l:'Save',k:'v',v:'save'},{l:'Load',k:'l',v:'load'},{l:'Break camp',k:'x',v:'x',esc:1});
     const v=await choose('You make camp in the lee of a wall.',opts);
     if(v==='x')return;
     if(v==='rest'||v==='wait'){
       const n=v==='rest'?10:40-(S.steps%40);
-      await say(v==='rest'?'You huddle against the stones and rest a while.':'You wait, watching Jero argue quietly with themself.','sys');
+      await say(v==='rest'?'You huddle against the stones and rest a while.':'You wait, while Jero and Peri argue quietly with each other in one voice.','sys');
       for(let i=0;i<n;i+=10){if(Math.random()<.18){await encounter('You are set upon while resting by');return}}
       for(const c of alive()){c.hp=Math.min(c.mhp,c.hp+Math.ceil(c.mhp*.2*n/10));c.sp=Math.min(c.msp,c.sp+Math.ceil(c.msp*.2*n/10))}
       if(v==='rest')S.tunes=Math.min(maxTunes(),S.tunes+1);
@@ -763,20 +893,21 @@ async function camp(){
     if(v==='cast'){
       const casters=alive().filter(c=>spellsOf(c).some(k=>SP[k].camp));
       if(!casters.length){await say('No one here knows a spell worth casting outside battle.','sys');continue}
-      const c=await choose('Who casts?',[...casters.map(c=>({l:c.name,v:c})),{l:'Back',k:'x',v:null,esc:1}]);if(!c)continue;
+      const c=await choose('Who casts?',[...casters.map(c=>({l:nm(c),v:c})),{l:'Back',k:'x',v:null,esc:1}]);if(!c)continue;
       const k=await choose('Which spell?',[...spellsOf(c).filter(k=>SP[k].camp).map(k=>({l:`${k} ${SP[k].n} (${SP[k].cost})`,v:k,dis:c.sp<SP[k].cost})),{l:'Back',k:'x',v:null,esc:1}]);if(!k)continue;
       const t=await spellTarget(c,k,null);if(t===undefined)continue;
-      c.sp-=SP[k].cost;sfx('spell');await SPF[k](c,t,null);roster();
+      c.sp-=SP[k].cost;sfx('spell');await SPF[k](c,t,null);if(c.cls==='paladin'&&Math.random()<.35)await wild(null);roster();
     }
     if(v==='use')await useMenu(null);
+    if(v==='disg'){S.disguise=40;await say(`Rin shimmers and becomes ${pick(DISG)}. The rest of you shuffle along behind like an entourage. The damned are less likely to bother you, and merchants may be impressed.`,'good')}
     if(v==='sing'){const k=await songMenu();if(k){S.tunes--;S.song=k;melody(SONGS[k].m);await say(`Jero strikes up the ${SONGS[k].n}.`,'good')}}
     if(v==='order'){
-      const a=await choose('Swap which member?',[...S.party.map((c,i)=>({l:c.name,v:i})),{l:'Back',k:'x',v:null,esc:1}]);if(a===null)continue;
-      const b=await choose(`Swap ${S.party[a].name} with?`,[...S.party.map((c,i)=>({l:c.name,v:i,dis:i===a})),{l:'Back',k:'x',v:null,esc:1}]);if(b===null)continue;
+      const a=await choose('Swap which member?',[...S.party.map((c,i)=>({l:nm(c),v:i})),{l:'Back',k:'x',v:null,esc:1}]);if(a===null)continue;
+      const b=await choose(`Swap ${S.party[a].name} with?`,[...S.party.map((c,i)=>({l:nm(c),v:i,dis:i===a})),{l:'Back',k:'x',v:null,esc:1}]);if(b===null)continue;
       [S.party[a],S.party[b]]=[S.party[b],S.party[a]];roster();await say(`${S.party[b].name} and ${S.party[a].name} change places.`,'sys');
     }
     if(v==='save'){await say(store.set(SAVEKEY,JSON.stringify(S))?'Your tale is written into the ledger. (Saved in this browser.)':'The ledger will not take ink here: this browser blocks saving.','sys')}
-    if(v==='load'){const d=store.get(SAVEKEY);if(!d){await say('No saved tale was found in this browser.','sys');continue}S=JSON.parse(d);CS=null;draw();roster();await say('You return to the saved page of your tale.','sys');return}
+    if(v==='load'){const d=store.get(SAVEKEY);if(!d){await say('No saved tale was found in this browser.','sys');continue}S=JSON.parse(d.replace(/Tsaytte/g,"Tsaeytte"));CS=null;draw();roster();await say('You return to the saved page of your tale.','sys');return}
   }
 }
 async function songMenu(){return choose('Which song?',[...songsOf(jero()).map(k=>({l:SONGS[k].n,v:k})),{l:'Back',k:'x',v:null,esc:1}])}
@@ -788,7 +919,7 @@ async function useMenu(cs){
   let t;
   if(IT[id].use==='bomb')t=await pickGroup(cs);
   else{const pool=IT[id].use==='raise'?S.party.filter(c=>c.cond==='Dead'):alive();if(!pool.length){await say('No one needs that.','sys');return null}
-    t=await choose('On whom?',[...pool.map(c=>({l:`${c.name} ${c.hp}/${c.mhp}`,v:c})),{l:'Back',k:'x',v:null,esc:1}])}
+    t=await choose('On whom?',[...pool.map(c=>({l:`${nm(c)} ${c.hp}/${c.mhp}`,v:c})),{l:'Back',k:'x',v:null,esc:1}])}
   if(!t)return null;
   if(cs)return{id,t};
   await useItem(id,t,null,S.pack.indexOf(id));roster();return null;
@@ -796,14 +927,61 @@ async function useMenu(cs){
 async function useItem(id,t,cs,j,quiet){
   if(j===undefined||j<0)j=S.pack.indexOf(id);if(j<0)return;
   const I=IT[id];
-  if(I.use==='raise'&&t.cond!=='Dead'){line(`${t.name} is not dead.`,'sys');return}
-  if(I.use!=='raise'&&I.use!=='bomb'&&t.cond==='Dead'){line(`${t.name} is beyond a draught's help.`,'sys');return}
+  if(I.use==='raise'&&t.cond!=='Dead'){line(`${nm(t)} is not dead.`,'sys');return}
+  if(I.use!=='raise'&&I.use!=='bomb'&&t.cond==='Dead'){line(`${nm(t)} is beyond a draught's help.`,'sys');return}
   S.pack.splice(j,1);
   const out=m=>quiet?line(m,'good'):say(m,'good');
-  if(I.use==='heal'){const h=Math.min(25,t.mhp-t.hp);t.hp+=h;await out(`${t.name} drinks a Healing Draught and regains ${h} hits.`)}
-  if(I.use==='sp'){const h=Math.min(15,t.msp-t.sp);t.sp+=h;await out(`${t.name} sips the Ichor of Clarity${t.msp?` and regains ${h} spell points`:', to no effect'}.`)}
-  if(I.use==='raise'){t.cond='OK';t.hp=Math.ceil(t.mhp/4);await out(`The Phoenix Ash flares, and ${t.name} gasps back to life!`)}
+  if(I.use==='heal'){const h=Math.min(25,t.mhp-t.hp);t.hp+=h;await out(`${nm(t)} drinks a Healing Draught and regains ${h} hits.`)}
+  if(I.use==='sp'){const h=Math.min(15,t.msp-t.sp);t.sp+=h;await out(`${nm(t)} sips the Ichor of Clarity${t.msp?` and regains ${h} spell points`:', to no effect'}.`)}
+  if(I.use==='raise'){t.cond='OK';t.hp=Math.ceil(t.mhp/4);await out(`The Phoenix Ash flares, and ${nm(t)} gasps back to life!`)}
   if(I.use==='bomb'&&cs){const g=liveG(cs,t);if(g)await blast(cs,g,()=>roll(3,8),'The bottled gale bursts free!')}
+}
+
+/* ---------------- WILD SURGES, MORROW, MASCOT ---------------- */
+async function wild(cs){
+  const t=tsay(),E=[
+    ()=>say('Wild surge! Everyone\'s hair turns bright blue for a minute. Snarlspark\'s too. Snarlspark is thrilled.','lore'),
+    ()=>say('Wild surge! Roses rain out of the black sky. The wind takes them, and somewhere a damned soul says "oh, how nice."','lore'),
+    ()=>say('Wild surge! Snarlspark speaks, in a rich baritone: "I would like a biscuit." Then never again.','lore'),
+    ()=>say(`Wild surge! ${nm(t)} and Morrow swap places for a heartbeat. Both look deeply offended.`,'lore'),
+    ()=>say('Wild surge! A small door opens in the air, shows a sunny meadow, and slams shut before anyone can move.','lore'),
+    async()=>{for(const c of alive())heal(c,roll(1,6));await say('Wild surge! Warm golden light bursts out of the ground. Everyone feels a bit better.','good')},
+    async()=>{t.sp=Math.min(t.msp,t.sp+3);await say(`Wild surge! The magic loops back into ${nm(t)}: 3 spell points return.`,'good')},
+    async()=>{for(const c of alive())c.hp=Math.max(1,c.hp-1);await say('Wild surge! Gravity reverses for one heartbeat. Everyone lands with a thump.','warn')},
+    async()=>{S.invis=15;await say('Wild surge! The whole party turns invisible. Galen keeps walking into walls.','good')},
+  ];
+  if(cs){
+    E.push(async()=>{const g=liveGroups(cs)[0];if(!g)return;const f=liveFoe(g);f.sleep=2;await say(`Wild surge! ${cap(an(g.d))} is briefly turned into a teapot. It turns back, very confused.`,'good')});
+    E.push(async()=>{const g=liveGroups(cs)[0];if(!g)return;await blast(cs,g,()=>roll(1,8),'Wild surge! A shower of tiny meteors pelts the front rank!')});
+  }
+  raven();await pick(E)();roster();
+}
+async function morrowFight(cs){
+  raven();const r=rnd(4);
+  if(r===0){const t=alive().slice().sort((a,b)=>a.hp/a.mhp-b.hp/b.mhp)[0];cs.def[t.name]=1;await say(`Morrow the raven flaps into the face of a blow aimed at ${nm(t)}, then perches on ${nm(t)}'s shoulder like a small black shield.`,'good');return}
+  const g=liveGroups(cs)[0];if(!g)return;
+  if(r===1&&!g.d.boss){const f=liveFoe(g);f.sleep=1;await say(`Morrow dives at the eyes of ${an(g.d)}, which reels about, blinded.`,'good');return}
+  if(r===2){cs.bless=1;await say('Morrow croaks from above and circles a weak spot in the enemy line. The party strikes truer.','good');return}
+  const gold=roll(2,10);S.gold+=gold;await say(`Morrow plucks a glittering coin off ${an(g.d)} and flies off with it. (${gold} gold, which Morrow eventually hands over.)`,'good');
+}
+function goals(){
+  const g=[];
+  if(!S.f.sig.wind)g.push([21,21]);if(!S.f.sig.longing)g.push([2,2]);if(!S.f.sig.judg)g.push([17,2]);
+  if(g.length===0&&!S.f.won)g.push([10,13]);
+  for(const k in SPEC)if(SPEC[k].t==='chest'&&!S.f.chest[k]&&!isLair(...k.split(',').map(Number)))g.push(k.split(',').map(Number));
+  return g;
+}
+async function morrowNudge(){
+  const gs=goals();if(!gs.length)return;
+  const[tx,ty]=gs.sort((a,b)=>Math.abs(a[0]-S.x)+Math.abs(a[1]-S.y)-Math.abs(b[0]-S.x)-Math.abs(b[1]-S.y))[0];
+  const ns=ty<S.y?'north':ty>S.y?'south':'',ew=tx>S.x?'east':tx<S.x?'west':'';
+  if(!ns&&!ew)return;raven();
+  await say(`Morrow circles overhead, flies off to the ${ns}${ns&&ew?'-':''}${ew}, and comes back cawing, as if to say: something is that way.`,'lore');
+}
+async function mascot(){
+  const sn=S.party.find(c=>c.cls==='hound');if(sn.cond==='Dead')return;
+  for(const c of alive())heal(c,1);
+  await say(pick(['Snarlspark trots ahead, tail curled high, and the party\'s spirits lift a little.','Snarlspark chases a passing soul, catches it, and looks baffled about what to do next. Everyone laughs.','Snarlspark sneezes a tiny jet of flame and sets Galen\'s beard smouldering. Galen pretends to be cross.','Snarlspark leans against Freydis\'s leg and snores while walking. Somehow it is very comforting.']),'lore');
 }
 
 /* ---------------- COMBAT ---------------- */
@@ -828,37 +1006,40 @@ async function spellTarget(c,k,cs){
   if(tg==='group')return(await pickGroup(cs))||undefined;
   const pool=tg==='dead'?S.party.filter(x=>x.cond==='Dead'):alive();
   if(!pool.length){await say(tg==='dead'?'No one has fallen.':'No one can be helped.','sys');return undefined}
-  return(await choose('On whom?',[...pool.map(x=>({l:`${x.name} ${x.hp}/${x.mhp}`,v:x})),{l:'Back',k:'x',v:null,esc:1}]))||undefined;
+  return(await choose('On whom?',[...pool.map(x=>({l:`${nm(x)} ${x.hp}/${x.mhp}`,v:x})),{l:'Back',k:'x',v:null,esc:1}]))||undefined;
 }
 function heal(t,n){if(t.cond==='Dead')return 0;const h=Math.min(n,t.mhp-t.hp);t.hp+=h;return h}
 const sb=c=>IT[c.w]?.spell||0;
 const SPF={
-  MEND:async(c,t)=>say(`${c.name} calls on the saints of the deep halls. ${t.name} is healed for ${heal(t,roll(2,8,c.lvl))}.`,'good'),
-  WARD:async(c,t,cs)=>{cs.ward=1;await say(`${c.name} chants the Warding Litany. A ring of pale light circles the party.`,'good')},
-  BANE:async(c,g,cs)=>{g=liveG(cs,g);if(!g.d.undead){await say(`${c.name} raises the holy symbol, but the ${g.d.pl} are not shades. The light passes through them harmlessly.`,'sys');return}await blast(cs,g,()=>roll(3,6,c.lvl),`${c.name} raises the holy symbol and the light sears the dead!`)},
-  SANC:async(c)=>{for(const t of alive()){heal(t,roll(2,6,c.lvl));if(t.cond==='Poisoned')t.cond='OK'}await say(`${c.name} kneels and calls down Sanctuary. Warm light mends the whole party.`,'good')},
-  RAIS:async(c,t)=>{t.cond='OK';t.hp=Math.ceil(t.mhp/3);await say(`${c.name} bellows a prayer older than the mountains, and ${t.name} rises!`,'good')},
-  LAYH:async(c,t)=>{const h=heal(t,roll(2,6,c.lvl*2));if(t.cond==='Poisoned')t.cond='OK';await say(`${c.name} lays hands on ${t.name}: ${h} hits restored.`,'good')},
+  MEND:async(c,t)=>say(`${nm(c)} calls on the saints of the deep halls. ${nm(t)} is healed for ${heal(t,roll(2,8,c.lvl))}.`,'good'),
+  WARD:async(c,t,cs)=>{cs.ward=1;await say(`${nm(c)} chants the Warding Litany. A ring of pale light circles the party.`,'good')},
+  BANE:async(c,g,cs)=>{g=liveG(cs,g);if(!g.d.undead){await say(`${nm(c)} raises the holy symbol, but the ${g.d.pl} are not shades. The light passes through them harmlessly.`,'sys');return}await blast(cs,g,()=>roll(3,6,c.lvl),`${nm(c)} raises the holy symbol and the light sears the dead!`)},
+  SANC:async(c)=>{for(const t of alive()){heal(t,roll(2,6,c.lvl));if(t.cond==='Poisoned')t.cond='OK'}await say(`${nm(c)} kneels and calls down Sanctuary. Warm light mends the whole party.`,'good')},
+  RAIS:async(c,t)=>{t.cond='OK';t.hp=Math.ceil(t.mhp/3);await say(`${nm(c)} bellows a prayer older than the mountains, and ${nm(t)} rises!`,'good')},
+  LAYH:async(c,t)=>{const h=heal(t,roll(2,6,c.lvl*2));if(t.cond==='Poisoned')t.cond='OK';await say(`${nm(c)} lays hands on ${nm(t)}: ${h} hits restored.`,'good')},
   SURG:async(c,g,cs)=>{g=liveG(cs,g);const r=roll(1,8);
-    if(r===1){for(const t of alive())heal(t,roll(1,8));await say(`${c.name}'s wild magic bursts into a storm of crimson butterflies. Everyone feels better, somehow.`,'good')}
-    else if(r===2)await blast(cs,g,()=>roll(3,6,c.lvl),`${c.name}'s wild magic erupts as a fireball!`);
-    else if(r===3){const f=liveFoe(g);if(g.d.boss){const[d]=hitFoe(cs,g,f,roll(2,10));await say(`${c.name} tries to turn ${an(g.d)} into a toad. It half works: ${d} damage of pure indignity.`,'good')}else{f.hp=0;reward(cs,g.d);await say(`${c.name}'s wild magic turns ${an(g.d)} into a toad. The wind carries it away.`,'good')}}
-    else if(r===4){const d=roll(1,8);await hurt(c,d,`${c.name}'s wild magic backfires with a bang: ${d} damage!`)}
-    else if(r===5){cs.bless=1;await say(`${c.name}'s wild magic sets the party's weapons ringing like bells. Everyone strikes truer.`,'good')}
+    if(r===1){for(const t of alive())heal(t,roll(1,8));await say(`${nm(c)}'s wild magic bursts into a storm of crimson butterflies. Everyone feels better, somehow.`,'good')}
+    else if(r===2)await blast(cs,g,()=>roll(3,6,c.lvl),`${nm(c)}'s wild magic erupts as a fireball!`);
+    else if(r===3){const f=liveFoe(g);if(g.d.boss){const[d]=hitFoe(cs,g,f,roll(2,10));await say(`${nm(c)} tries to turn ${an(g.d)} into a toad. It half works: ${d} damage of pure indignity.`,'good')}else{f.hp=0;reward(cs,g.d);await say(`${nm(c)}'s wild magic turns ${an(g.d)} into a toad. The wind carries it away.`,'good')}}
+    else if(r===4){const d=roll(1,8);await hurt(c,d,`${nm(c)}'s wild magic backfires with a bang: ${d} damage!`)}
+    else if(r===5){cs.bless=1;await say(`${nm(c)}'s wild magic sets the party's weapons ringing like bells. Everyone strikes truer.`,'good')}
     else if(r===6){for(const gg of liveGroups(cs))await blast(cs,gg,()=>roll(1,10),'Gravity hiccups and slams the foes to the floor!')}
-    else if(r===7){c.sp=Math.min(c.msp,c.sp+5);await say(`${c.name}'s wild magic folds back on itself. Spell points flow back in.`,'good')}
+    else if(r===7){c.sp=Math.min(c.msp,c.sp+5);await say(`${nm(c)}'s wild magic folds back on itself. Spell points flow back in.`,'good')}
     else{const f=liveFoe(g),[d,k]=hitFoe(cs,g,f,roll(4,8));await say(`Lightning from nowhere strikes ${an(g.d)} for ${d} damage${k?', destroying it':''}!`,'good')}},
-  SMIT:async(c,g,cs)=>{g=liveG(cs,g);const f=liveFoe(g);let d=roll(2,8,c.lvl);if(g.d.undead||g.d.fiend)d*=2;const[dd,k]=hitFoe(cs,g,f,d);sfx('hit');await say(`${c.name}'s blade blazes white and smites ${an(g.d)} for ${dd} damage${k?', destroying it':''}!`,'good')},
-  CHAO:async(c,t,cs)=>{for(const g of liveGroups(cs))await blast(cs,g,()=>roll(2,8,c.lvl),`${c.name} unleashes a Chaos Tempest!`)},
-  BLST:async(c,g,cs)=>{g=liveG(cs,g);const n=1+Math.floor(c.lvl/4);let tot=0,k=0;for(let i=0;i<n;i++){const f=liveFoe(g);if(!f)break;const[d,x]=hitFoe(cs,g,f,roll(1,10,bon(c.iq)+sb(c)));tot+=d;k+=x}sfx('hit');await say(`${c.name} hurls ${n>1?n+' crackling beams':'a crackling beam'} of eldritch fire at the ${g.d.pl}: ${tot} damage${k?`, ${k} destroyed`:''}!`,'good')},
-  HEX:async(c,g,cs)=>{g=liveG(cs,g);g.foes.forEach(f=>f.hex=1);await say(`${c.name} whispers a name that should not be spoken. The ${g.d.pl} are hexed.`,'good')},
-  PACT:async(c,g,cs)=>{g=liveG(cs,g);const f=liveFoe(g),[d,k]=hitFoe(cs,g,f,roll(2,8,c.lvl+sb(c)));const h=heal(c,d);await say(`${c.name}'s patron drinks from ${an(g.d)}: ${d} damage${k?', killing it':''}, and ${h} hits flow to ${c.name}.`,'good')},
-  INFR:async(c,t,cs)=>{for(const g of liveGroups(cs))await blast(cs,g,()=>roll(3,6,c.lvl+sb(c)),`${c.name} opens a door to a hotter circle!`)},
+  SMIT:async(c,g,cs)=>{g=liveG(cs,g);const f=liveFoe(g);let d=roll(2,8,c.lvl);if(g.d.undead||g.d.fiend)d*=2;const[dd,k]=hitFoe(cs,g,f,d);sfx('hit');await say(`${nm(c)}'s blade blazes white and smites ${an(g.d)} for ${dd} damage${k?', destroying it':''}!`,'good')},
+  CHAO:async(c,t,cs)=>{for(const g of liveGroups(cs))await blast(cs,g,()=>roll(2,8,c.lvl),`${nm(c)} unleashes a Chaos Tempest!`)},
+  BLST:async(c,g,cs)=>{g=liveG(cs,g);const n=1+Math.floor(c.lvl/4);let tot=0,k=0;for(let i=0;i<n;i++){const f=liveFoe(g);if(!f)break;const[d,x]=hitFoe(cs,g,f,roll(1,10,bon(c.iq)+sb(c)));tot+=d;k+=x}sfx('hit');await say(`${nm(c)} hurls ${n>1?n+' crackling beams':'a crackling beam'} of eldritch fire at the ${g.d.pl}: ${tot} damage${k?`, ${k} destroyed`:''}!`,'good')},
+  HEX:async(c,g,cs)=>{g=liveG(cs,g);g.foes.forEach(f=>f.hex=1);await say(`${nm(c)} whispers a name that should not be spoken. The ${g.d.pl} are hexed.`,'good')},
+  PACT:async(c,g,cs)=>{g=liveG(cs,g);const f=liveFoe(g),[d,k]=hitFoe(cs,g,f,roll(2,8,c.lvl+sb(c)));const h=heal(c,d);await say(`${nm(c)}'s patron drinks from ${an(g.d)}: ${d} damage${k?', killing it':''}, and ${h} hits flow to ${nm(c)}.`,'good')},
+  INFR:async(c,t,cs)=>{for(const g of liveGroups(cs))await blast(cs,g,()=>roll(3,6,c.lvl+sb(c)),`${nm(c)} opens a door to a hotter circle!`)},
 };
 async function combat(spec,o={}){
-  const cs={groups:spec.map(([id,n])=>{const d=MON[id];return{d,foes:Array.from({length:n},()=>{const hp=roll(...d.hp);return{hp,mhp:hp,sleep:0,hex:0}})}}),rage:{},def:{},hide:{},charm:{},used:{},ward:0,bless:0,xp:0,gold:0,boss:!!o.boss};
+  const sc=1+Math.max(0,avgLvl()-5)*.12;
+  const cs={disg:{},groups:spec.map(([id,n])=>{const d=MON[id];return{d,foes:Array.from({length:n},()=>{const hp=Math.round(roll(...d.hp)*(d.boss?1:sc));return{hp,mhp:hp,sleep:0,hex:0}})}}),rage:{},def:{},hide:{},charm:{},used:{},ward:0,bless:0,xp:0,gold:0,boss:!!o.boss};
   CS=cs;showMap=false;draw();roster();sfx('alarm');
   await say(`${o.intro||'Out of the howling dark come'} ${liveGroups(cs).map(grpName).join(', ')}!`,'warn');
+  const sn=S.party.find(c=>c.cls==='hound');
+  if(sn.cond!=='Dead'){cs.mascot=1;await say(pick(['Snarlspark plants all four paws and lets out a battle-snort. The party grins despite everything. (+1 to hit)','Snarlspark, party mascot, sneezes a smoke ring at the enemy. Morale soars. (+1 to hit)','Snarlspark wags furiously and growls like a much bigger dog. The party rallies. (+1 to hit)']),'good')}
   let first=true;
   while(true){
     if(!liveGroups(cs).length){await victory(cs);CS=null;draw();roster();return'win'}
@@ -883,17 +1064,17 @@ async function gather(cs){
       if(knife)o.push({l:'Shoot',k:'a',v:'shoot'});else if(inFront(c))o.push({l:'Attack',k:'a',v:'attack'});
       o.push({l:'Defend',k:'d',v:'defend'});
       if(spellsOf(c).length)o.push({l:'Cast',k:'c',v:'cast',dis:!spellsOf(c).some(k=>c.sp>=SP[k].cost)});
-      if(c.cls==='barb')o.push({l:'Rage',k:'g',v:'rage',dis:!!cs.used[c.name]});
+      if(c.cls==='barb')o.push({l:cs.rage[c.name]?'Raging':'Rage',k:'g',v:'rage',dis:!!cs.rage[c.name]});
       if(c.cls==='hound')o.push({l:'Hellfire Breath',k:'h',v:'hell',dis:!!cs.used[c.name]});
-      if(c.cls==='warlock')o.push({l:'Dragon Breath',k:'b',v:'breath',dis:!!cs.used[c.name]});
+      if(c.cls==='warlock'){o.push({l:'Dragon Breath',k:'b',v:'breath',dis:!!cs.used[c.name]});o.push({l:'Disguise Self',k:'z',v:'disguise',dis:!!cs.disgUsed})}
       if(knife)o.push({l:'Hide',k:'h',v:'hide',dis:!!cs.hide[c.name]});
       if(song)o.push({l:'Sing',k:'s',v:'sing',dis:S.tunes<1});
       if(S.pack.some(id=>IT[id].use))o.push({l:'Use item',k:'u',v:'use'});
-      const v=await choose(`${c.name} (${c.hp}/${c.mhp}${c.msp?`, ${c.sp} sp`:''}): what will you do?`,o);
-      if(['attack','defend','rage','hide','hell'].includes(v))a={c,t:v};
+      const v=await choose(`${nm(c)} (${c.hp}/${c.mhp}${c.msp?`, ${c.sp} sp`:''}): what will you do?`,o);
+      if(['attack','defend','rage','hide','hell','disguise'].includes(v))a={c,t:v};
       else if(v==='shoot'||v==='breath'){const g=await pickGroup(cs);if(g)a={c,t:v,g}}
       else if(v==='cast'){
-        const k=await choose(`${c.name} casts:`,[...spellsOf(c).map(k=>({l:`${k} ${SP[k].n} (${SP[k].cost})`,v:k,dis:c.sp<SP[k].cost})),{l:'Back',k:'x',v:null,esc:1}]);
+        const k=await choose(`${nm(c)} casts:`,[...spellsOf(c).map(k=>({l:`${k} ${SP[k].n} (${SP[k].cost})`,v:k,dis:c.sp<SP[k].cost})),{l:'Back',k:'x',v:null,esc:1}]);
         if(k){const t=await spellTarget(c,k,cs);if(t!==undefined)a={c,t:'cast',k,g:t}}
       }
       else if(v==='sing'){const k=await songMenu();if(k)a={c,t:'sing',k}}
@@ -911,27 +1092,32 @@ async function round(cs,acts){
   order.sort((x,y)=>y.i-x.i);
   if(S.song==='lament'&&jeroSong()){const g=liveGroups(cs)[0];if(g&&!g.d.boss){let n=0;g.foes.forEach(f=>{if(f.hp>0&&Math.random()<.3){f.sleep=1;n++}});if(n)await say(`Paolo's Lament drifts over the field: ${n} ${n>1?g.d.pl:g.d.n} weep${n>1?'':'s'} and forget${n>1?'':'s'} to fight.`,'good')}}
   if(S.song==='lullaby')alive().forEach(c=>heal(c,2));
+  if(morrowUp()&&Math.random()<.3)await morrowFight(cs);
   for(const o of order){
     if(!alive().length||!liveGroups(cs).length)break;
     if(o.a){if(o.a.c.cond!=='Dead')await doAct(cs,o.a)}
     else if(o.f.hp>0)await foeAct(cs,o.g,o.f);
     roster();
+    const mg=cs.groups.find(g=>g.d===MON.minos);
+    if(mg&&!cs.judged&&mg.foes[0].hp>0&&mg.foes[0].hp<mg.foes[0].mhp/2){await minosQuestion(cs);break}
   }
+  for(const k in cs.disg)if(--cs.disg[k]<=0){delete cs.disg[k];const r=S.party.find(c=>c.cls==='warlock');if(r.cond!=='Dead')await say('Rin\'s disguise slips away like smoke.','sys')}
 }
 async function doAct(cs,a){
   const c=a.c;
-  if(cs.charm[c.name]){delete cs.charm[c.name];await say(`${c.name} gazes after the Siren, lovesick, and does nothing.`,'sys');return}
+  if(cs.charm[c.name]){delete cs.charm[c.name];await say(`${nm(c)} gazes after the Siren, lovesick, and does nothing.`,'sys');return}
   switch(a.t){
-  case'attack':if(!inFront(c)){await say(`${c.name} cannot reach the foe from the rear rank.`,'sys');return}await melee(cs,c,liveGroups(cs)[0]);break;
+  case'attack':if(!inFront(c)){await say(`${nm(c)} cannot reach the foe from the rear rank.`,'sys');return}await melee(cs,c,liveGroups(cs)[0]);break;
   case'shoot':await melee(cs,c,liveG(cs,a.g),true);break;
   case'defend':break;
-  case'rage':cs.used[c.name]=cs.rage[c.name]=1;await say(`${c.name} throws back their head and howls. Battle-fury takes hold!`,'warn');if(inFront(c))await melee(cs,c,liveGroups(cs)[0]);break;
-  case'hell':{cs.used[c.name]=1;const g=liveGroups(cs)[0];await blast(cs,g,()=>roll(2,6,c.lvl+1),`${c.name} snorts, wheezes, sneezes once, and vomits a gout of hellfire!`);break}
-  case'breath':{cs.used[c.name]=1;const g=liveG(cs,a.g);await blast(cs,g,()=>roll(2,6,c.lvl+1),`${c.name} rears back and breathes acid-green flame!`);break}
-  case'hide':cs.hide[c.name]=1;await say(`${c.name} melts into the shadows between gusts.`,'sys');break;
-  case'cast':{const s=SP[a.k];if(c.sp<s.cost){await say(`${c.name} lacks the strength to cast.`,'sys');return}c.sp-=s.cost;sfx('spell');
-    if(s.tg==='ally'&&a.g.cond==='Dead'){await say(`${c.name}'s spell finds only a corpse.`,'sys');return}
-    await SPF[a.k](c,a.g,cs);break}
+  case'rage':cs.rage[c.name]=1;await say(`${nm(c)} throws back her head and howls. Battle-fury takes her: she hits harder, and is easier to hit!`,'warn');if(inFront(c))await melee(cs,c,liveGroups(cs)[0]);break;
+  case'hell':{cs.used[c.name]=1;const g=liveGroups(cs)[0];await blast(cs,g,()=>roll(2,6,c.lvl+1),`${nm(c)} snorts, wheezes, sneezes once, and vomits a gout of hellfire!`);break}
+  case'breath':{cs.used[c.name]=1;const g=liveG(cs,a.g);await blast(cs,g,()=>roll(2,6,c.lvl+1),`${nm(c)} rears back and breathes acid-green flame!`);break}
+  case'disguise':cs.disgUsed=1;cs.disg[c.name]=3;await say(`Rin's scales ripple and blur. Where Rin stood there is now ${pick(DISG)}. The foes look straight through Rin.`,'good');break;
+  case'hide':cs.hide[c.name]=1;await say(`${nm(c)} melts into the shadows between gusts.`,'sys');break;
+  case'cast':{const s=SP[a.k];if(c.sp<s.cost){await say(`${nm(c)} lacks the strength to cast.`,'sys');return}c.sp-=s.cost;sfx('spell');
+    if(s.tg==='ally'&&a.g.cond==='Dead'){await say(`${nm(c)}'s spell finds only a corpse.`,'sys');return}
+    await SPF[a.k](c,a.g,cs);if(c.cls==='paladin'&&Math.random()<.35)await wild(cs);break}
   case'sing':S.tunes--;S.song=a.k;melody(SONGS[a.k].m);await say(`Jero strikes up the ${SONGS[a.k].n}!`,'good');break;
   case'use':if(S.pack.includes(a.u.id))await useItem(a.u.id,a.u.t,cs);break;
   }
@@ -950,44 +1136,45 @@ async function melee(cs,c,g,ranged){
   delete cs.hide[c.name];
   const verb=ranged?(hid?'strikes from the shadows at':'looses arrows at'):{barb:'cleaves at',hound:'lunges, snarling, at',paladin:'slashes at',cleric:'swings at',warlock:'stabs at',jero:'swings a lute at'}[c.cls];
   if(hits)sfx('hit');
-  await say(`${c.name} ${verb} ${an(g.d)}${hits?` and hits${n>1?` ${hits} time${hits>1?'s':''}`:''} for ${dmg} damage${kills?(kills>1?`, slaying ${kills}`:', killing it'):''}!`:', but misses.'}`,kills?'good':'');
+  await say(`${nm(c)} ${verb} ${an(g.d)}${hits?` and hits${n>1?` ${hits} time${hits>1?'s':''}`:''} for ${dmg} damage${kills?(kills>1?`, slaying ${kills}`:', killing it'):''}!`:', but misses.'}`,kills?'good':'');
 }
 async function foeAct(cs,g,f){
   const d=g.d,gi=liveGroups(cs).indexOf(g);
   if(f.sleep>0){f.sleep--;return}
   if(d.ab&&Math.random()<d.abc&&!(d.ab==='gore'&&gi>0)){
-    const t=pick(alive()),nm=cap(an(d));
-    if(d.ab==='gust'){const x=roll(1,6,d.hit);return hurt(t,cs.def[t.name]?x>>1:x,`${nm} hurls a shrieking gust at ${t.name} for ${cs.def[t.name]?x>>1:x} damage!`)}
-    if(d.ab==='spit'){const x=roll(1,6,2);return hurt(t,x,`${nm} spits burning cinders at ${t.name} for ${x} damage!`)}
-    if(d.ab==='charm'){if(roll(1,20)+bon(lk(t))>=14)return say(`${nm} sings to ${t.name}, who plugs both ears and hums loudly.`,'sys');cs.charm[t.name]=1;return say(`${nm} sings to ${t.name}, who goes moon-eyed and drops their guard!`,'warn')}
-    if(d.ab==='storm'){await say(`${nm} calls down a storm of black wind and lightning!`,'warn');for(const p of alive()){let x=roll(2,6,d.boss?6:0);if(cs.def[p.name])x>>=1;await hurt(p,x,`${p.name} takes ${x} damage.`)}return}
-    if(d.ab==='gore'){const ft=alive().slice(0,3),tt=pick(ft),x=roll(3,8,6);return hurt(tt,cs.def[tt.name]?x>>1:x,`${nm} lowers its horns and gores ${tt.name} for ${cs.def[tt.name]?x>>1:x} damage!`)}
-    if(d.ab==='coil'){const n=roll(1,4,1),x=n*7;sfx('alarm');return hurt(t,cs.def[t.name]?x>>1:x,`Minos wraps his tail ${n} times around ${t.name}: "CIRCLE ${['ONE','TWO','THREE','FOUR','FIVE'][n-1]}!" ${cs.def[t.name]?x>>1:x} damage!`)}
+    const vis=alive().filter(c=>!cs.disg[c.name]),t=pick(vis.length?vis:alive()),fn=cap(an(d));
+    if(d.ab==='gust'){const x=roll(1,6,d.hit);return hurt(t,cs.def[t.name]?x>>1:x,`${fn} hurls a shrieking gust at ${nm(t)} for ${cs.def[t.name]?x>>1:x} damage!`)}
+    if(d.ab==='spit'){const x=roll(1,6,2);return hurt(t,x,`${fn} spits burning cinders at ${nm(t)} for ${x} damage!`)}
+    if(d.ab==='charm'){if(roll(1,20)+bon(lk(t))>=14)return say(`${fn} sings to ${nm(t)}, who plugs both ears and hums loudly.`,'sys');cs.charm[t.name]=1;return say(`${fn} sings to ${nm(t)}, who goes moon-eyed and drops their guard!`,'warn')}
+    if(d.ab==='storm'){await say(`${fn} calls down a storm of black wind and lightning!`,'warn');for(const p of alive()){let x=roll(2,6,d.boss?6:0);if(cs.def[p.name])x>>=1;await hurt(p,x,`${nm(p)} takes ${x} damage.`)}return}
+    if(d.ab==='gore'){const ft=alive().slice(0,3).filter(c=>!cs.disg[c.name]),tt=pick(ft.length?ft:alive().slice(0,3)),x=roll(3,8,6);return hurt(tt,cs.def[tt.name]?x>>1:x,`${fn} lowers its horns and gores ${nm(tt)} for ${cs.def[tt.name]?x>>1:x} damage!`)}
+    if(d.ab==='coil'){const n=roll(1,4,1),x=n*8;sfx('alarm');return hurt(t,cs.def[t.name]?x>>1:x,`Minos wraps his tail ${n} times around ${nm(t)}: "CIRCLE ${['ONE','TWO','THREE','FOUR','FIVE'][n-1]}!" ${cs.def[t.name]?x>>1:x} damage!`)}
   }
   if(gi>0)return;
   for(let i=0;i<(d.atks||1);i++){
-    const front=alive().slice(0,3);if(!front.length)return;
+    let front=alive().slice(0,3).filter(c=>!cs.disg[c.name]);if(!front.length)front=alive().filter(c=>!cs.disg[c.name]);if(!front.length)return;
     const t=pick(front),nat=roll(1,20);
-    if(nat!==20&&(nat===1||nat+d.hit+ac(t,cs)<16)){await say(`${cap(an(d))} attacks ${t.name}, but misses.`,'sys');continue}
+    if(nat!==20&&(nat===1||nat+d.hit+ac(t,cs)<16)){await say(`${cap(an(d))} attacks ${nm(t)}, but misses.`,'sys');continue}
     let x=roll(...d.dmg);if(nat===20)x*=2;
-    await hurt(t,x,`${cap(an(d))} ${d.undead?'claws at':'strikes'} ${t.name} for ${x} damage!`);
+    await hurt(t,x,`${cap(an(d))} ${d.undead?'claws at':'strikes'} ${nm(t)} for ${x} damage!`);
     if(t.cond!=='Dead'){
-      if(d.rider==='drain'&&t.sp>0){const s=Math.min(t.sp,roll(1,4));t.sp-=s;await say(`The touch leaves ${t.name} aching with longing: ${s} spell points drained.`,'warn')}
-      if(d.rider==='poison'&&Math.random()<.3&&t.cond==='OK'){t.cond='Poisoned';await say(`${t.name} is poisoned!`,'bad')}
+      if(d.rider==='drain'&&t.sp>0){const s=Math.min(t.sp,roll(1,4));t.sp-=s;await say(`The touch leaves ${nm(t)} aching with longing: ${s} spell points drained.`,'warn')}
+      if(d.rider==='poison'&&Math.random()<.3&&t.cond==='OK'){t.cond='Poisoned';await say(`${nm(t)} is poisoned!`,'bad')}
     }
   }
 }
 async function victory(cs){
   sfx('win');
   const a=alive();
-  await say(`The foes are vanquished! Each survivor earns ${cs.xp} experience, and you find ${cs.gold} gold.`,'good');
-  S.gold+=cs.gold;a.forEach(c=>c.xp+=cs.xp);
+  const xp=Math.ceil(cs.xp*.6);
+  await say(`The foes are vanquished! Each survivor earns ${xp} experience, and you find ${cs.gold} gold.`,'good');
+  S.gold+=cs.gold;a.forEach(c=>c.xp+=xp);
   if(Math.random()<.3){const id=pick(['draught','draught','ichor','bottle']);S.pack.push(id);await say(`Among the remains you find ${an(IT[id])}.`,'good')}
   for(const c of a)while(c.xp>=xpFor(c.lvl+1)){
     c.lvl++;const g=Math.max(2,roll(1,CLS[c.cls].hd)+bon(c.cn));c.mhp+=g;c.hp+=g;
     if(CLS[c.cls].mag){const s=Math.max(2,3+bon(c.iq)+rnd(3));c.msp+=s;c.sp+=s}
     const ns=spellsOf(c).filter(k=>SP[k].l===c.lvl).map(k=>SP[k].n),nsong=c.cls==='jero'?Object.keys(SONGS).filter(k=>SONGS[k].l===c.lvl).map(k=>SONGS[k].n):[];
-    await say(`${c.name} reaches level ${c.lvl}! (+${g} hits${ns.length?`; learns ${ns.join(', ')}`:''}${nsong.length?`; learns ${nsong.join(', ')}`:''})`,'good');
+    await say(`${nm(c)} reaches level ${c.lvl}! (+${g} hits${ns.length?`; learns ${ns.join(', ')}`:''}${nsong.length?`; learns ${nsong.join(', ')}`:''})`,'good');
   }
 }
 async function encounter(intro){
@@ -995,7 +1182,7 @@ async function encounter(intro){
   const dist=Math.abs(S.x)+Math.abs(21-S.y);if(dist>22&&t<2&&Math.random()<.35)t++;
   if(t>0&&Math.random()<.3)t--;
   const ng=1+(Math.random()<.45?1:0)+(t>0&&Math.random()<.3?1:0),spec=[];
-  for(let i=0;i<ng;i++){const id=pick(TIERS[t]);const d=MON[id];spec.push([id,roll(1,d.num[1]-d.num[0]+1,d.num[0]-1)])}
+  for(let i=0;i<ng;i++){const id=pick(TIERS[t]);const d=MON[id];spec.push([id,Math.min(6,roll(1,d.num[1]-d.num[0]+1,d.num[0]-1)+(lv>=7?1:0))])}
   await combat(spec,{intro});
 }
 
@@ -1005,14 +1192,14 @@ async function gameOver(){
   line('Your party lies still on the windy stones.','bad');snapshot();
   openPanel(`<h2>The Sentence Stands</h2><p>The wind gathers up what is left of your company and adds six more voices to its howl. Somewhere above, Minos makes a note in his ledger and does not look up.</p><p style="color:var(--dim)">Steps taken: ${S.steps}. Foes laid low: ${S.kills}.</p><div class="row"><button id="goL">Load saved tale</button><button id="goN">Begin anew</button></div>`,true);
   $('goL').disabled=!store.get(SAVEKEY);
-  $('goL').onclick=()=>{try{S=JSON.parse(store.get(SAVEKEY));closePanel();enter('You return to the saved page of your tale.')}catch(e){}};
+  $('goL').onclick=()=>{try{S=JSON.parse(store.get(SAVEKEY).replace(/Tsaytte/g,"Tsaeytte"));closePanel();enter('You return to the saved page of your tale.')}catch(e){}};
   $('goN').onclick=()=>{closePanel();S=newState();enter()};
 }
 async function ending(){
   S.f.won=true;sfx('win');
   await say('Minos crashes to his knees. The ledger falls open at your page. He peers at it for a long time.','lore');
   await say('"...OH." A long pause. "THIS SAYS FREYDA. THE BARBARIAN FREYDA. NOT FREYDIS." He licks a thumb, turns several pages, and his tail slowly unwinds.','lore');
-  openPanel(`<h2>A Clerical Error</h2><p>With great dignity, the Judge of the Damned coils his tail around himself exactly <b>once</b>. The floor of the Court opens onto a long stair climbing back toward Limbo, and beyond it, faintly, the smell of rain.</p><p>Freydis shoulders the greataxe. Galen mutters about paperwork. Snarlspark sneezes on the ledger. Tsaytte's wild magic makes it rain roses, briefly. Rin bows to the Judge, just in case. And Jero, both of them, sings and sulks all the way up the stairs.</p><p style="color:var(--dim)">Steps taken: ${S.steps}. Foes laid low: ${S.kills}. Gold: ${S.gold}.</p><div class="row"><button id="enC">Keep wandering</button><button id="enN">Begin anew</button></div>`,true);
+  openPanel(`<h2>A Clerical Error</h2><p>With great dignity, the Judge of the Damned coils his tail around himself exactly <b>once</b>. The floor of the Court opens onto a long stair climbing back toward Limbo, and beyond it, faintly, the smell of rain.</p><p>Freydis shoulders the greataxe. Galen mutters about paperwork. Snarlspark sneezes on the ledger. Tsaeytte's wild magic makes it rain roses, briefly. Rin bows to the Judge, just in case. And Jero, both of them, sings and sulks all the way up the stairs.</p><p style="color:var(--dim)">Steps taken: ${S.steps}. Foes laid low: ${S.kills}. Gold: ${S.gold}.</p><div class="row"><button id="enC">Keep wandering</button><button id="enN">Begin anew</button></div>`,true);
   $('enC').onclick=closePanel;$('enN').onclick=()=>{closePanel();S=newState();enter()};
 }
 
@@ -1032,10 +1219,10 @@ function title(){
   openPanel(`<h2>Minos' Tale</h2>
   <p>Minos, Judge of the Damned, coiled his tail twice around your names and flung all six of you into the Second Circle, where lovers are blown forever on a black wind. Find three sigils, open the Gate of Judgment, and demand a retrial.</p>
   <h3>Your company</h3>
-  <div class="party">${S.party.map(c=>`<div><b>${esc(c.name)}</b><br>${esc(c.race)} · ${esc(c.cls==='jero'?'Assassin/Ranger, half the time Bard':CLS[c.cls].n)}</div>`).join('')}</div>
+  <div class="party">${S.party.map(c=>`<div><b>${esc(c.cls==='jero'?'Jero / Peri':c.name)}</b><br>${esc(c.race)} · ${esc(c.cls==='jero'?'Bard, and half the time Peri, Assassin/Ranger':c.cls==='paladin'?'Wild-Mage/Paladin, with Morrow the raven':c.cls==='hound'?'Warrior and party mascot':CLS[c.cls].n)}</div>`).join('')}</div>
   <div class="row"><button id="tN">Descend</button>${has?'<button id="tL">Continue saved tale</button>':''}<button id="tH">How to play</button></div>`,true);
   $('tN').onclick=()=>{closePanel();S=newState();enter()};
-  if(has)$('tL').onclick=()=>{try{S=JSON.parse(store.get(SAVEKEY));closePanel();enter('You return to the saved page of your tale.')}catch(e){line('That save is unreadable.','bad')}};
+  if(has)$('tL').onclick=()=>{try{S=JSON.parse(store.get(SAVEKEY).replace(/Tsaytte/g,"Tsaeytte"));closePanel();enter('You return to the saved page of your tale.')}catch(e){line('That save is unreadable.','bad')}};
   $('tH').onclick=help;
 }
 addEventListener('keydown',e=>{
