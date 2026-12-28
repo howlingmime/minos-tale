@@ -19,6 +19,7 @@ h1{font:400 clamp(34px,5vw,52px)/1.05 "IM Fell English SC",Georgia,serif;margin:
 header nav{display:flex;gap:8px}
 button{font:inherit;font-size:20px;color:var(--ink);background:#2a0c0e;border:1px solid var(--line);border-radius:3px;padding:6px 12px;min-height:44px;cursor:pointer}
 button:hover:not(:disabled){background:#4a1512;border-color:var(--ember)}
+nav a{font-size:20px;color:var(--ink);background:#2a0c0e;border:1px solid var(--ember);border-radius:3px;padding:6px 12px;min-height:44px;display:inline-flex;align-items:center;text-decoration:none}nav a:hover{background:#4a1512}nav a:focus-visible{outline:2px solid var(--wind);outline-offset:2px}
 button:focus-visible{outline:2px solid var(--wind);outline-offset:2px}
 button:disabled{opacity:.4;cursor:default}
 button b{color:var(--ember);font-weight:400;margin-right:6px}
@@ -73,7 +74,7 @@ input[type=text]{font:inherit;font-size:22px;background:#000;color:var(--ink);bo
 <header>
   <h1>Minos' Tale</h1>
   <p class="sub">Circle II · The Labyrinth of Winds</p>
-  <nav><button id="bJour">Journal</button><button id="bHelp">Help</button><button id="bSnd">Sound: off</button></nav>
+  <nav><a id="bTor" href="https://claude.ai/artifact/8vVfPV6QwvcwzV59Vaf9zv" target="_blank" rel="noopener">Mini-games</a><button id="bJour">Journal</button><button id="bHelp">Help</button><button id="bSnd">Sound: off</button></nav>
 </header>
 <main class="game">
   <section>
@@ -113,6 +114,31 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
 const SAVEKEY='minos-tale-save-v1';
 const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+/* Saves go to the artifact's per-person database when it is available (it lasts across visits and devices),
+   and to this browser's storage as a backup. The newest of the two is loaded. */
+const TORMENTS='https://claude.ai/artifact/8vVfPV6QwvcwzV59Vaf9zv';
+let cloud=null,cloudWhy='';
+const cloudReady=(async()=>{try{
+  const use=window.claude?.use;if(!use)return null;
+  const [db,user]=await Promise.all([use('db'),use('user')]);if(!db||!user){cloudWhy='account storage unavailable here';return null}
+  const id=await user.id();if(!id){cloudWhy='not signed in';return null}
+  cloud=db.doc('data/users/'+id+'/minos-save');return cloud;
+}catch(e){cloudWhy=String(e&&e.message||e);return null}})();
+const withTimeout=(p,ms)=>Promise.race([p,new Promise(r=>setTimeout(()=>r(null),ms))]);
+async function saveGame(){
+  const d=JSON.stringify(S),t=Date.now();
+  const local=store.set(SAVEKEY,d);store.set(SAVEKEY+'-t',String(t));
+  let remote=false;const c=cloud||await withTimeout(cloudReady,10000);
+  if(c){try{await c.set({d,t});remote=true}catch(e){cloudWhy=String(e&&e.message||e)}}else if(!cloudWhy)cloudWhy='no answer from Claude';
+  return remote?'cloud':local?'local':'';
+}
+async function loadGame(){
+  let best=null;const ld=store.get(SAVEKEY);
+  if(ld)best={d:ld,t:+(store.get(SAVEKEY+'-t')||0)};
+  const c=cloud||await withTimeout(cloudReady,6000);
+  if(c){try{const snap=await withTimeout(c.get(),8000);if(snap&&snap.exists){const v=snap.data();if(v&&typeof v.d==='string'&&(!best||(+v.t||0)>=best.t))best={d:v.d,t:+v.t||0}}}catch(e){}}
+  return best?best.d:null;
+}
 
 /* ---------------- THE MAP ---------------- */
 const W=22,H=22,DX=[0,1,0,-1],DY=[-1,0,1,0],DIRN=['North','East','South','West'];
@@ -926,8 +952,8 @@ async function camp(){
       const b=await choose(`Swap ${S.party[a].name} with?`,[...S.party.map((c,i)=>({l:nm(c),v:i,dis:i===a})),{l:'Back',k:'x',v:null,esc:1}]);if(b===null)continue;
       [S.party[a],S.party[b]]=[S.party[b],S.party[a]];roster();await say(`${S.party[b].name} and ${S.party[a].name} change places.`,'sys');
     }
-    if(v==='save'){await say(store.set(SAVEKEY,JSON.stringify(S))?'Your tale is written into the ledger. (Saved in this browser.)':'The ledger will not take ink here: this browser blocks saving.','sys')}
-    if(v==='load'){const d=store.get(SAVEKEY);if(!d){await say('No saved tale was found in this browser.','sys');continue}S=loadS(d);CS=null;draw();roster();await say('You return to the saved page of your tale.','sys');return}
+    if(v==='save'){const w=await saveGame();await say(w==='cloud'?'Your tale is written into the ledger. (Saved to your Claude account.)':w==='local'?'Your tale is written into the ledger. (Saved in this browser only: your Claude account could not be reached: '+esc(cloudWhy).slice(0,120)+'.)':'The ledger will not take ink here: saving is blocked.','sys')}
+    if(v==='load'){const d=await loadGame();if(!d){await say('No saved tale was found.','sys');continue}S=loadS(d);CS=null;draw();roster();await say('You return to the saved page of your tale.','sys');return}
   }
 }
 async function songMenu(){return choose('Which song?',[...songsOf(jero()).map(k=>({l:SONGS[k].n,v:k})),{l:'Back',k:'x',v:null,esc:1}])}
@@ -1355,8 +1381,7 @@ async function gameOver(){
   if(S.over)return;S.over=true;CS=null;sfx('die');
   line('Your party lies still on the windy stones.','bad');snapshot();
   openPanel(`<h2>The Sentence Stands</h2><p>The wind gathers up what is left of your company and adds six more voices to its howl. Somewhere above, Minos makes a note in his ledger and does not look up.</p><p style="color:var(--dim)">Steps taken: ${S.steps}. Foes laid low: ${S.kills}.</p><div class="row"><button id="goL">Load saved tale</button><button id="goN">Begin anew</button></div>`,true);
-  $('goL').disabled=!store.get(SAVEKEY);
-  $('goL').onclick=()=>{try{S=loadS(store.get(SAVEKEY));closePanel();enter('You return to the saved page of your tale.')}catch(e){}};
+  $('goL').onclick=()=>contTale($('goL'));
   $('goN').onclick=()=>{closePanel();S=newState();enter()};
 }
 async function ending(){
@@ -1378,16 +1403,22 @@ function enter(msg){
   else line('Press W or Up to walk. Press H or the Help button for how to play.','sys');
   exploreCmds();draw();roster();
 }
+async function contTale(btn){
+  btn.disabled=true;const was=btn.textContent;btn.textContent='Searching the ledger...';
+  const d=await loadGame();
+  if(!d){btn.textContent='No saved tale found';return}
+  try{S=loadS(d);closePanel();enter('You return to the saved page of your tale.')}catch(e){btn.textContent='That save is unreadable';}
+}
 function title(){
-  const has=!!store.get(SAVEKEY);
   openPanel(`<h2>Minos' Tale</h2>
   <p>Minos, Judge of the Damned, coiled his tail twice around your names and flung all six of you into the Second Circle, where lovers are blown forever on a black wind. Find three sigils, open the Gate of Judgment, and demand a retrial.</p>
   <h3>Your company</h3>
   <div class="party">${S.party.map(c=>`<div><b>${esc(c.cls==='jero'?'Jero / Peri':c.name)}</b><br>${esc(c.race)} · ${esc(c.cls==='jero'?'Bard, and half the time Peri, Assassin/Ranger':c.cls==='paladin'?'Wild-Mage/Paladin, with Morrow the raven':c.cls==='hound'?'Warrior and party mascot':CLS[c.cls].n)}</div>`).join('')}</div>
   <p style="margin-top:10px">With you travel five frog-men with spears, clubs and slings, marching as infantry under Galen's shields, and four poets, Homer, Virgil, Dante and Milton, who have opinions.</p>
-  <div class="row"><button id="tN">Descend</button>${has?'<button id="tL">Continue saved tale</button>':''}<button id="tH">How to play</button></div>`,true);
+  <div class="row"><button id="tN">Descend</button><button id="tL">Continue saved tale</button><button id="tH">How to play</button></div>
+  <p style="margin-top:12px">Between descents, try the <a href="${TORMENTS}" target="_blank" rel="noopener" style="color:var(--ember)">Torments of the Inferno</a>: six mini-games, from clinging to Minos' tail to sliding across frozen Cocytus. They open in a new tab.</p>`,true);
   $('tN').onclick=()=>{closePanel();S=newState();enter()};
-  if(has)$('tL').onclick=()=>{try{S=loadS(store.get(SAVEKEY));closePanel();enter('You return to the saved page of your tale.')}catch(e){line('That save is unreadable.','bad')}};
+  $('tL').onclick=()=>contTale($('tL'));
   $('tH').onclick=help;
 }
 addEventListener('keydown',e=>{
